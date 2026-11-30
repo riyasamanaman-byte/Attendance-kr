@@ -1,396 +1,313 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<meta name="description" content="A private, offline-first student attendance planner.">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Attendance Planner</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f5fa;--card:#fff;--ink:#141a2e;--mute:#6b7390;--line:#e4e8f2;--acc:#5b5bd6;--acc-s:#ececff;--ok:#16a36a;--ok-s:#e2f6ec;--bad:#e5484d;--bad-s:#fdeaea;--warn:#e58a00;--warn-s:#fff1d9;--sh:0 8px 30px rgba(30,40,90,.08);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1220;--card:#161d31;--ink:#eef1fb;--mute:#8e98b8;--line:#25304c;--acc:#8b8bff;--acc-s:#23284a;--ok:#35c98b;--ok-s:#12342a;--bad:#ff6b70;--bad-s:#3a1c24;--warn:#ffb340;--warn-s:#3a2c12;--sh:0 8px 30px rgba(0,0,0,.35);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d1220;--card:#161d31;--ink:#eef1fb;--mute:#8e98b8;--line:#25304c;--acc:#8b8bff;--acc-s:#23284a;--ok:#35c98b;--ok-s:#12342a;--bad:#ff6b70;--bad-s:#3a1c24;--warn:#ffb340;--warn-s:#3a2c12;--sh:0 8px 30px rgba(0,0,0,.35);color-scheme:dark}
-*{box-sizing:border-box;margin:0}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{background:var(--bg);color:var(--ink);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:880px;margin:0 auto;padding:20px 16px 110px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
-.sub{color:var(--mute);font-size:13px}
-.ibtn{width:40px;height:40px;border-radius:12px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:18px}
-.hero{background:linear-gradient(135deg,#5b5bd6,#7a5cf0 60%,#9a6bff);color:#fff;border-radius:24px;padding:22px;display:flex;align-items:center;gap:20px;box-shadow:var(--sh)}
-.hero .big{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
-.hero p{opacity:.85;font-size:13px;margin-top:6px}
-.hero .chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.hero .chip{background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600}
-.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;margin:18px 0;box-shadow:var(--sh)}
-.tabs button{flex:1;padding:9px;border-radius:10px;font-weight:600;color:var(--mute);transition:.2s}
-.tabs button.on{background:var(--acc);color:#fff}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);transition:transform .2s}
-.card:hover{transform:translateY(-2px)}
-.row{display:flex;align-items:center;gap:12px}
-.grow{flex:1;min-width:0}
-.name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{font-size:12px;color:var(--mute)}
-.ring{position:relative;width:62px;height:62px;flex:none}
-.ring svg{transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:800}
-.msg{margin:12px 0;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:600}
-.msg.ok{background:var(--ok-s);color:var(--ok)}.msg.warn{background:var(--warn-s);color:var(--warn)}.msg.bad{background:var(--bad-s);color:var(--bad)}.msg.nil{background:var(--acc-s);color:var(--acc)}
-.bar{height:6px;background:var(--line);border-radius:9px;position:relative;overflow:visible;margin-top:4px}
-.bar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.bar u{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink);opacity:.5}
-.acts{display:flex;gap:8px;margin-top:12px}
-.btn{padding:10px 14px;border-radius:12px;font-weight:700;background:var(--acc);color:#fff;transition:.15s}
-.btn:active{transform:scale(.96)}
-.btn.ok{background:var(--ok-s);color:var(--ok)}.btn.bad{background:var(--bad-s);color:var(--bad)}.btn.ghost{background:var(--acc-s);color:var(--acc)}
-.acts .btn{flex:1;padding:9px 6px;font-size:13px}
-.fab{position:fixed;right:max(18px,calc(50% - 422px));bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:14px 20px;border-radius:99px;background:var(--acc);color:#fff;font-weight:700;box-shadow:0 10px 30px rgba(91,91,214,.45);z-index:5}
-.empty{text-align:center;padding:40px 20px;color:var(--mute)}
-.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
-.log{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
-.log:last-child{border:0}
-.dot{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;flex:none}
-.dot.p{background:var(--ok-s);color:var(--ok)}.dot.a{background:var(--bad-s);color:var(--bad)}.dot.c{background:var(--acc-s);color:var(--acc)}
-.x{color:var(--mute);padding:6px;border-radius:8px;font-size:16px}.x:hover{color:var(--bad)}
-select,input[type=text],input[type=date],input[type=number]{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
-input:focus,select:focus{border-color:var(--acc);outline:0}
-label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.seg button{padding:10px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;transition:.15s}
-.seg button.on.p{background:var(--ok-s);border-color:var(--ok);color:var(--ok)}
-.seg button.on.a{background:var(--bad-s);border-color:var(--bad);color:var(--bad)}
-.seg button.on.c{background:var(--acc-s);border-color:var(--acc);color:var(--acc)}
-.chipset{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chipset button{padding:5px 11px;border-radius:99px;background:var(--acc-s);color:var(--acc);font-size:12px;font-weight:600}
-.modal{position:fixed;inset:0;background:rgba(10,14,30,.55);display:none;align-items:flex-end;justify-content:center;z-index:10;padding:0}
-.modal.open{display:flex}
-.sheet{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto;animation:up .25s ease}
-@keyframes up{from{transform:translateY(40px);opacity:0}}
-@media(min-width:560px){.modal{align-items:center}.sheet{border-radius:24px}}
-.sheet h2{font-size:18px;font-weight:800;margin-bottom:2px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.colors{display:flex;gap:8px;flex-wrap:wrap}
-.colors button{width:28px;height:28px;border-radius:50%;border:3px solid transparent}
-.colors button.on{border-color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20}
-.toast.show{opacity:1}
-.filters{display:flex;gap:8px;margin-bottom:10px}
-.hint{font-size:12px;color:var(--mute);margin-top:4px}
-.reasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.reasons span{background:var(--bad-s);color:var(--bad);padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600}
-.tt{overflow-x:auto;padding-bottom:4px}
-.ttg{display:grid;grid-template-columns:72px repeat(5,minmax(84px,1fr));gap:6px;min-width:540px}
-.th{text-align:center;font-weight:700;font-size:12px;padding:4px;border-radius:10px}
-.th small{display:block;color:var(--mute);font-weight:500;font-size:12px}
-.th.tdy{background:var(--acc-s);color:var(--acc)}
-.pl{display:flex;flex-direction:column;justify-content:center;text-align:left;padding:0 4px}
-.ph{text-align:center;align-items:center;padding:4px 0}.dl{display:flex;flex-direction:column;justify-content:center;align-items:center}.pl b{font-size:12px}.pl span{font-size:11px;color:var(--mute)}
-.cell{min-height:66px;border-radius:12px;padding:7px 8px;font-size:12px;font-weight:700;text-align:left;line-height:1.25;background:color-mix(in srgb,var(--c,var(--line)) 14%,var(--card));border-left:4px solid var(--c,var(--line));overflow:hidden;transition:transform .15s}
-.cell:active{transform:scale(.97)}
-.cell em{font-style:normal;font-size:11px;display:block;margin-top:3px}
-.cell small{display:block;font-size:10px;font-weight:500;color:var(--mute);margin-top:1px}
-.cell.p em{color:var(--ok)}
-.cell.a{background:var(--bad-s);box-shadow:inset 0 0 0 2px var(--bad)}.cell.a em{color:var(--bad)}
-.cell.c{opacity:.6}.cell.c em{color:var(--acc)}
-.cell.free{background:transparent;border:1.5px dashed var(--line);color:var(--mute);font-weight:500;display:grid;place-items:center}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}
-textarea{width:100%;height:130px;padding:11px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
-.wrap{padding-bottom:170px}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));margin:0;z-index:6;border-radius:22px;padding:6px;gap:2px}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;padding:7px 2px}
-.tabs button span{font-size:18px;line-height:1.2}
-.fab{bottom:calc(94px + env(safe-area-inset-bottom,0px));right:max(18px,calc(50% - 362px))}
-.toast{bottom:165px}
-.log .btn{flex:none;padding:8px 13px;font-size:14px}
-.btn.sel{box-shadow:inset 0 0 0 2px currentColor}
-.btn.cn{background:var(--acc-s);color:var(--acc)}
-/* clean theme */
-.wrap{max-width:760px;padding-top:16px}
-body{font-size:14.5px}
-h1{font-size:20px;font-weight:700}
-.card,.ibtn,.tabs{box-shadow:none;border:1px solid var(--line)}
-.card{border-radius:16px;padding:16px}
-.card:hover{transform:none}
-.ibtn{border-radius:10px;width:38px;height:38px}
-.hero{background:var(--card);color:var(--ink);box-shadow:none;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
-.hero .big{font-size:38px;font-weight:700;color:var(--acc)}
-.hero p{color:var(--mute);opacity:1}
-.hero b{font-weight:600}
-.hero .chip{background:var(--bg);color:var(--mute);border:1px solid var(--line);font-weight:500}
-.name{font-weight:600;font-size:15px}
-.bar{height:4px}.bar u{display:none}
-.msg,.msg.ok,.msg.warn,.msg.bad,.msg.nil{background:none;padding:0;font-size:12.5px}
-.btn{border-radius:10px;font-weight:600}
-.btn.ok,.btn.bad,.btn.cn{background:transparent;border:1px solid var(--line)}
-.btn.ok{color:var(--ok)}.btn.bad{color:var(--bad)}
-.btn.ok.sel{background:var(--ok-s);border-color:var(--ok);box-shadow:none}
-.btn.bad.sel{background:var(--bad-s);border-color:var(--bad);box-shadow:none}
-.btn.cn.sel{background:var(--acc-s);border-color:var(--acc);box-shadow:none}
-.tabs{border-radius:18px;padding:5px}
-.tabs button{font-weight:600;border-radius:13px}
-.tabs button.on{background:var(--acc-s);color:var(--acc)}
-.tabs button span{filter:grayscale(1);opacity:.6}
-.tabs button.on span{filter:none;opacity:1}
-.fab{box-shadow:none;padding:12px 18px;font-weight:600;border-radius:14px}
-.dot{border-radius:10px}
-.log{padding:12px 0}
-select,input[type=text],input[type=date],input[type=number],.seg button{border-radius:10px}
-.sheet{border-radius:20px 20px 0 0}
-.ttg{gap:4px}
-.cell{border-radius:10px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c,var(--line))}
-.cell.a{box-shadow:inset 0 0 0 1px var(--bad);border-color:var(--bad)}
-.grid{gap:12px}
-.qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.qgrid .btn{padding:14px 6px;font-size:14px}
-.btn.dl{background:transparent;border:1px solid var(--line);color:var(--mute)}
-.cell.h{opacity:.55;border-style:dashed}.cell.h em{color:var(--warn)}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{color-scheme:light;--bg:#f4f6fb;--panel:#fff;--panel2:#f8f9fd;--ink:#172033;--muted:#69758d;--line:#e5e9f2;--accent:#5b5bd6;--accent2:#eeeefe;--green:#16845b;--greenbg:#e7f6ef;--red:#d94a55;--redbg:#fff0f0;--amber:#a96500;--amberbg:#fff4df;--shadow:0 8px 28px rgba(25,35,70,.06);--radius:18px}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1321;--panel:#151e30;--panel2:#1b263b;--ink:#edf2ff;--muted:#9aa7c1;--line:#2a3852;--accent:#9998ff;--accent2:#292b50;--green:#52d39b;--greenbg:#15382f;--red:#ff7c83;--redbg:#40232b;--amber:#ffc36a;--amberbg:#3c301b;--shadow:0 10px 30px rgba(0,0,0,.18)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .app{max-width:1100px;margin:auto;padding:20px 18px 110px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:var(--accent2);color:var(--accent);display:grid;place-items:center;font-size:21px}.brand h1{font-size:19px;line-height:1.2;margin:0}.muted{color:var(--muted)}.small{font-size:12px}.top-actions{display:flex;gap:8px}.iconbtn,.btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 12px}.btn.primary{background:var(--accent);border-color:var(--accent);color:white}.btn.soft{background:var(--accent2);border-color:transparent;color:var(--accent)}.btn.danger{color:var(--red);background:var(--redbg);border-color:transparent}.btn.success{color:var(--green);background:var(--greenbg);border-color:transparent}.btn:active{transform:scale(.98)}.nav{display:flex;gap:5px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:auto;margin-bottom:18px;position:sticky;top:8px;z-index:5}.nav button{border:0;background:transparent;color:var(--muted);border-radius:11px;padding:9px 13px;white-space:nowrap;font-weight:650}.nav button.active{background:var(--accent2);color:var(--accent)}.nav .ico{margin-right:6px}.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:20px 0 13px}.pagehead h2{margin:0;font-size:21px;letter-spacing:-.4px}.pagehead p{margin:3px 0 0;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat( auto-fit,minmax(220px,1fr));gap:13px}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);min-width:0}.hero{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:18px;background:linear-gradient(120deg,var(--panel),var(--accent2));border:1px solid var(--line);border-radius:22px;padding:19px;margin-bottom:16px}.hero-num{font-size:38px;font-weight:800;letter-spacing:-1.5px;color:var(--accent);line-height:1.1}.hero h2{font-size:16px;margin:0}.hero p{margin:4px 0 0;color:var(--muted)}.pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.pill{border-radius:99px;background:var(--panel);border:1px solid var(--line);padding:4px 9px;font-size:11px;color:var(--muted)}.stat{font-size:26px;font-weight:800;letter-spacing:-.6px}.statlabel{font-size:12px;color:var(--muted)}.section-title{font-weight:750;margin:18px 0 10px}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.grow{flex:1;min-width:0}.subject-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subject-meta{font-size:12px;color:var(--muted)}.progress{height:7px;background:var(--line);border-radius:20px;overflow:hidden;margin:12px 0 8px}.progress>span{display:block;height:100%;border-radius:20px;background:var(--accent)}.message{font-size:12px;font-weight:650;margin:8px 0;color:var(--muted)}.message.ok{color:var(--green)}.message.warn{color:var(--amber)}.message.bad{color:var(--red)}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions .btn{flex:1;padding:8px 9px;font-size:12px}.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}.field input,.field select,.field textarea,.toolbar input,.toolbar select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 11px}.field textarea{min-height:80px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar>*{flex:1;min-width:130px}.empty{padding:35px 15px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px}.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}.listrow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.listrow:last-child{border:0}.badge{font-size:11px;font-weight:750;padding:4px 8px;border-radius:99px;background:var(--panel2);color:var(--muted)}.badge.present{background:var(--greenbg);color:var(--green)}.badge.absent{background:var(--redbg);color:var(--red)}.badge.cancelled{background:var(--accent2);color:var(--accent)}.dot{width:10px;height:10px;border-radius:50%;flex:none}.tablewrap{overflow:auto}.timetable{display:grid;gap:5px;min-width:660px}.ttrow{display:grid;gap:5px;grid-template-columns:68px repeat(5,minmax(105px,1fr))}.tthead{font-size:11px;text-align:center;color:var(--muted);font-weight:750;padding:7px}.ttcell{min-height:66px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:7px;text-align:left;font-size:11px}.ttcell.filled{border-left:4px solid var(--subject,var(--accent))}.ttcell .tiny{display:block;color:var(--muted);font-size:10px;margin-top:4px}.tttime{display:grid;place-items:center;color:var(--muted);font-size:11px}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.daycell{min-height:48px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:5px;text-align:center;font-size:11px}.daycell.today{outline:2px solid var(--accent)}.daycell.has{background:var(--accent2)}.daycell .n{font-weight:750}.barline{display:flex;height:9px;border-radius:20px;overflow:hidden;background:var(--line);margin:8px 0}.barline span{height:100%}.modal{position:fixed;inset:0;background:#07102099;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}.modal.open{display:flex}.dialog{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:19px;box-shadow:0 20px 70px #0004}.dialog h3{margin:0 0 3px;font-size:18px}.dialogfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}.toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 15px;border-radius:12px;z-index:40;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}.notice{background:var(--amberbg);color:var(--amber);padding:11px 13px;border-radius:12px;font-size:12px;margin:12px 0}.hidden{display:none!important}.targetline{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}.quickgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.quickgrid button{padding:13px 5px}.footnote{font-size:11px;color:var(--muted);margin-top:14px}.fab{position:fixed;right:max(18px,calc(50% - 530px));bottom:22px;z-index:7;border:0;border-radius:15px;padding:13px 17px;background:var(--accent);color:white;font-weight:750;box-shadow:0 8px 25px #5555}
+@media(max-width:600px){.app{padding:14px 12px 105px}.nav{top:4px}.nav button{padding:9px 10px;font-size:12px}.nav .ico{margin:0}.nav .txt{display:none}.hero{padding:15px;gap:12px}.hero-num{font-size:32px}.pagehead h2{font-size:19px}.two{gap:7px}.fab{right:14px;bottom:16px}.top .brand h1{font-size:17px}}
+@media(min-width:700px){.modal{align-items:center}.dialog{border-radius:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div><h1>Attendance Planner</h1><div class="sub" id="today"></div></div>
-    <div class="row"><button class="ibtn" id="bak" aria-label="Backup and restore">💾</button><button class="ibtn" id="theme" aria-label="Toggle theme">🌓</button></div>
-  </div>
-  <div class="hero" id="hero"></div>
-  <div class="tabs" role="tablist">
-    <button class="on" data-t="today"><span>🏠</span>Today</button>
-    <button data-t="subjects"><span>📚</span>Subjects</button>
-    <button data-t="timetable"><span>🗓️</span>Timetable</button>
-    <button data-t="planner"><span>🎯</span>Planner</button>
-    <button data-t="history"><span>🕘</span>History</button>
-  </div>
-  <div id="view"></div>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="logo">✓</div><div><h1>Attendance Planner</h1><div class="muted small" id="dateLabel">Your semester, under control</div></div></div>
+ <div class="top-actions"><button class="iconbtn" id="backupTop" title="Backup & restore">↥</button><button class="iconbtn" id="themeBtn" title="Theme">◐</button></div>
+</header>
+<section class="hero" id="hero"></section>
+<nav class="nav" id="nav">
+ <button data-page="today" class="active"><span class="ico">⌂</span><span class="txt">Today</span></button>
+ <button data-page="subjects"><span class="ico">▤</span><span class="txt">Subjects</span></button>
+ <button data-page="timetable"><span class="ico">▦</span><span class="txt">Timetable</span></button>
+ <button data-page="planner"><span class="ico">◎</span><span class="txt">Planner</span></button>
+ <button data-page="analytics"><span class="ico">▥</span><span class="txt">Analytics</span></button>
+ <button data-page="history"><span class="ico">◷</span><span class="txt">History</span></button>
+ <button data-page="settings"><span class="ico">⚙</span><span class="txt">Settings</span></button>
+</nav>
+<main id="view"></main>
+<div class="footnote">Private by design · Stored on this device · Works offline after first load</div>
 </div>
-<button class="fab" id="fab">+ Add attendance</button>
-
-<div class="modal" id="m-att"><div class="sheet">
-  <h2>Add attendance</h2><div class="sub">Log a class you attended, missed or that was cancelled.</div>
-  <label>Subject</label><select id="a-sub"></select>
-  <label>Date</label><input type="date" id="a-date">
-  <label>Hour / period</label><select id="a-slot"></select>
-  <label>Status</label>
-  <div class="seg" id="a-seg"><button class="p on" data-s="p">Present</button><button class="a" data-s="a">Absent</button><button class="c" data-s="c">Cancelled</button></div>
-  <div id="a-reasonbox" style="display:none">
-    <label>Reason for absence</label>
-    <input type="text" id="a-reason" placeholder="Type your own reason" maxlength="80">
-    <div class="chipset" id="a-chips"></div>
-  </div>
-  <div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="a-save">Save</button></div>
-</div></div>
-
-<div class="modal" id="m-sub"><div class="sheet">
-  <h2 id="s-title">New subject</h2><div class="sub">Add a subject you want to track.</div>
-  <label>Subject name</label><input type="text" id="s-name" placeholder="e.g. Data Structures" maxlength="40">
-  <div class="two">
-    <div><label>Required attendance %</label><input type="number" id="s-target" value="75" min="1" max="100"></div>
-    <div><label>Already attended</label><input type="number" id="s-p" value="0" min="0"></div>
-  </div>
-  <div class="two">
-    <div><label>Already missed</label><input type="number" id="s-a" value="0" min="0"></div>
-    <div></div>
-  </div>
-  <div class="hint">Use “already attended / missed” if you are starting mid-semester.</div>
-  <label>Colour</label><div class="colors" id="s-colors"></div>
-  <div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="s-save">Add subject</button></div>
-</div></div>
-<div class="modal" id="m-bak"><div class="sheet"><h2>Backup & restore</h2><div class="sub">Your data lives only in this browser. To keep it safe or move to another device: tap Copy, save the text, then paste it into the same box on the other device and tap Restore.</div><label>Backup data</label><textarea id="b-data" spellcheck="false"></textarea><div class="acts" style="margin-top:16px"><button class="btn ghost" data-close>Close</button><button class="btn ghost" id="b-copy">Copy</button><button class="btn" id="b-imp">Restore</button></div></div></div>
-<div class="modal" id="m-c"><div class="sheet"><h2 id="c-t"></h2><div class="sub" id="c-s"></div><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c-ok" style="background:var(--bad);color:#fff">Delete</button></div></div></div>
-<div class="modal" id="m-pt"><div class="sheet"><h2>Hour time</h2><div class="sub">For example 9:00 – 10:00</div><label>Time</label><input type="text" id="pt-in" maxlength="20"><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="pt-save">Save</button></div></div></div>
-<div class="modal" id="m-q"><div class="sheet"><h2 id="q-t"></h2><div class="sub" id="q-s"></div><div class="qgrid"><button class="btn ok" data-qm="p">✓ Present</button><button class="btn bad" data-qm="a">✕ Absent</button><button class="btn cn" data-qm="c">Cancelled</button></div><div class="acts" style="margin-top:14px"><button class="btn ghost" data-qm="x">Clear mark</button><button class="btn ghost" id="q-h" data-qm="h">Mark holiday</button><button class="btn ghost" data-close>Close</button></div></div></div>
-<div class="modal" id="m-slot"><div class="sheet"><h2>Set class</h2><div class="sub">Choose the subject held in this hour.</div><label>Subject</label><select id="sl-sub"></select><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="sl-save">Save</button></div></div></div>
+<button class="fab" id="addFab">＋ Log attendance</button>
 <div class="toast" id="toast"></div>
 
+<div class="modal" id="modal"><div class="dialog"><div class="row between"><div><h3 id="modalTitle">Add</h3><div class="muted small" id="modalSub"></div></div><button class="iconbtn" data-close>✕</button></div><div id="modalBody"></div><div class="dialogfoot" id="modalFoot"></div></div></div>
+
 <script>
-const KEY="attendance-planner-v1",COLORS=["#5b5bd6","#16a36a","#e5484d","#e58a00","#0ea5c6","#d6409f","#7a5cf0","#64748b"];
-const PRESETS=["Sick","Family function","Travel","Overslept","College event","Personal work"];
-let S={subjects:[],records:[],plan:{}};
-try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-if(!S.tt)S.tt={periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({t})),slots:{}};
-if(!S.hol)S.hol={};
+(()=> {
+"use strict";
+const DB_NAME="attendance-planner-db", DB_VERSION=1, LEGACY_KEY="attendance-planner-v1";
+const COLORS=["#5b5bd6","#16845b","#d94a55","#d88918","#0e9ab7","#c04491","#8061dc","#64748b"];
+const DAYS=["Mon","Tue","Wed","Thu","Fri"];
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const uid=()=>Math.random().toString(36).slice(2,9);
-const iso=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
-const fmt=d=>new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",weekday:"short"});
-let tab="today",status="p",color=COLORS[0],filter="all";
-
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);
+const iso=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`};
+const today=()=>iso(new Date());
+const dateFmt=d=>new Date(d+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,Number(n)||0));
+let state={subjects:[],records:[],semesters:[{id:"sem-1",name:"Semester 1",active:true}],activeSemester:"sem-1",timetable:{periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({time:t})),slots:{}},holidays:{},plans:{},settings:{theme:"system",defaultTarget:75,weekStart:"monday",reminders:false},updatedAt:Date.now()};
+let db=null, page="today", selectedDate=today(), ttWeekStart=monday(new Date()), timetableEdit=false, editRecordId=null, editSubjectId=null, activeFilter="all", pendingDelete=null, backupTimer=null;
+function monday(d){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function normalize(s){
+ s= s&&typeof s==="object"?s:{};
+ const oldTT=s.tt||s.timetable||{};
+ const periods=(oldTT.periods||[]).map(p=>typeof p==="string"?{time:p}:{time:p.time??p.t??""});
+ return {
+  subjects:Array.isArray(s.subjects)?s.subjects.map(x=>({...x,id:String(x.id||uid()),semesterId:x.semesterId||s.activeSemester||"sem-1",target:clamp(x.target??75,1,100),p0:Math.max(0,Number(x.p0)||0),a0:Math.max(0,Number(x.a0)||0),color:x.color||COLORS[0],active:x.active!==false})):[],
+  records:Array.isArray(s.records)?s.records.map(r=>({...r,id:String(r.id||uid()),sid:String(r.sid||""),date:r.date||today(),status:["p","a","c"].includes(r.status)?r.status:"p",reason:r.reason||"",slot:r.slot==null?null:Number(r.slot),ts:Number(r.ts)||Date.now()})):[],
+  semesters:Array.isArray(s.semesters)&&s.semesters.length?s.semesters:[{id:"sem-1",name:"Semester 1",active:true}],
+  activeSemester:s.activeSemester||((s.semesters||[])[0]?.id)||"sem-1",
+  timetable:{periods:periods.length?periods:[{time:"9:00"},{time:"10:00"},{time:"11:00"},{time:"12:00"},{time:"1:00"},{time:"2:00"}],slots:oldTT.slots||{}},
+  holidays:s.holidays||s.hol||{},plans:s.plans||s.plan||{},
+  settings:{theme:s.settings?.theme||(s.theme==="dark"?"dark":"system"),defaultTarget:clamp(s.settings?.defaultTarget??75,1,100),weekStart:s.settings?.weekStart||"monday",reminders:!!s.settings?.reminders},
+  updatedAt:Date.now()
+ };
+}
+function openDB(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){resolve(null);return}const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("app"))d.createObjectStore("app")};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function load(){
+ try{db=await openDB();if(db){const v=await new Promise((res,rej)=>{const r=db.transaction("app","readonly").objectStore("app").get("state");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(v){state=normalize(v);return}}
+ }catch(e){console.warn("IndexedDB unavailable; using local storage",e)}
+ try{const raw=localStorage.getItem(LEGACY_KEY);if(raw){state=normalize(JSON.parse(raw));await persist();toast("Your existing attendance data was imported")}}
+ catch(e){console.warn("Could not read legacy data",e)}
+}
+async function persist(){
+ state.updatedAt=Date.now();
+ try{if(db){await new Promise((res,rej)=>{const tx=db.transaction("app","readwrite");tx.objectStore("app").put(state,"state");tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});return}}
+ catch(e){console.warn("IndexedDB save failed",e)}
+ try{localStorage.setItem(LEGACY_KEY,JSON.stringify(state))}catch(e){toast("Storage is full. Export a backup and free device space.")}
+}
+function save(){clearTimeout(backupTimer);backupTimer=setTimeout(()=>persist(),80)}
+function sem(){return state.semesters.find(x=>x.id===state.activeSemester)||state.semesters[0]}
+function subjects(){return state.subjects.filter(s=>s.semesterId===state.activeSemester&&s.active!==false)}
+function subjectById(id){return state.subjects.find(s=>s.id===id)}
+function recordsFor(s){return state.records.filter(r=>r.sid===s.id&&r.status!=="c")}
 function stats(s){
-  let p=+s.p0||0,a=+s.a0||0;
-  S.records.forEach(r=>{if(r.sid!==s.id)return;if(r.status==="p")p++;else if(r.status==="a")a++});
-  const t=p+a,pct=t?p/t*100:0,T=s.target/100;
-  let canSkip=0,need=0;
-  if(pct>=s.target||!t){canSkip=T>0?Math.max(0,Math.floor(p/T-t)):0;if(!t)canSkip=0}
-  else need=T<1?Math.ceil((T*t-p)/(1-T)):Infinity;
-  return{p,a,t,pct,canSkip,need};
+ let p=Math.max(0,Number(s.p0)||0),a=Math.max(0,Number(s.a0)||0);
+ for(const r of recordsFor(s)){if(r.status==="p")p++;else if(r.status==="a")a++}
+ const total=p+a,pct=total?p/total*100:0,target=clamp(s.target,1,100);
+ const canSkip=total&&pct>=target?Math.max(0,Math.floor((p-target/100*total)/(target/100))):0;
+ const need=pct>=target?0:(target>=100?Infinity:Math.max(0,Math.ceil((target/100*total-p)/(1-target/100))));
+ return {p,a,total,pct,target,canSkip,need};
 }
-function advice(s,st){
-  if(!st.t)return["nil","No classes logged yet"];
-  if(st.pct>=s.target)return st.canSkip>0?["ok","You can skip "+st.canSkip+" more class"+(st.canSkip>1?"es":"")+" safely"]:["warn","On the edge. Don’t miss the next class"];
-  return["bad",st.need===Infinity?"Target can’t be reached":"Attend next "+st.need+" class"+(st.need>1?"es":"")+" in a row to reach "+s.target+"%"];
+function overall(){
+ const list=subjects();let p=0,a=0,low=0;
+ list.forEach(s=>{const x=stats(s);p+=x.p;a+=x.a;if(x.total&&x.pct<x.target)low++});
+ return {p,a,total:p+a,pct:p+a?p/(p+a)*100:0,low};
 }
-function ringSVG(pct,col){const r=26,c=2*Math.PI*r;return `<svg width="62" height="62"><circle cx="31" cy="31" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="31" cy="31" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(pct,100)/100)}" style="transition:stroke-dashoffset .6s"/></svg><b>${Math.round(pct)}%</b>`}
-
-function renderHero(){
-  let p=0,a=0,low=0;
-  S.subjects.forEach(s=>{const st=stats(s);p+=st.p;a+=st.a;if(st.t&&st.pct<s.target)low++});
-  const t=p+a,pct=t?p/t*100:0;
-  $("hero").innerHTML=`<div class="big">${t?pct.toFixed(1):"0"}%</div><div><b style="font-size:16px">Overall attendance</b><p>${t?"You attended "+p+" of "+t+" classes":(S.subjects.length?"No classes logged yet":"Add a subject to get started")}</p><div class="chips"><span class="chip">${S.subjects.length} subjects</span><span class="chip">${a} absent</span>${low?`<span class="chip">⚠ ${low} below target</span>`:""}</div></div>`;
+function advice(s,x){if(!x.total)return ["muted","No classes recorded yet"];if(x.pct>=x.target)return x.canSkip?["ok",`You can miss ${x.canSkip} more class${x.canSkip===1?"":"es"} and stay at ${x.target}%`]:["warn","At the threshold — try not to miss the next class"];return ["bad",x.need===Infinity?"A 100% target cannot be reached after an absence":`Attend the next ${x.need} class${x.need===1?"":"es"} consecutively to reach ${x.target}%`]}
+function theme(){const t=state.settings.theme;if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=t}
+function toast(msg){const e=$("toast");e.textContent=msg;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2100)}
+function modal(title,sub,body,actions){$("modalTitle").textContent=title;$("modalSub").textContent=sub||"";$("modalBody").innerHTML=body;$("modalFoot").innerHTML=actions||'<button class="btn" data-close>Close</button>';$("modal").classList.add("open")}
+function closeModal(){$("modal").classList.remove("open")}
+function hero(){
+ const x=overall(),s=sem();
+ $("hero").innerHTML=`<div class="hero-num">${x.total?x.pct.toFixed(1):"0.0"}%</div><div><h2>Overall attendance</h2><p>${x.total?`${x.p} attended out of ${x.total} conducted classes`:"Start by adding subjects and recording classes."}</p><div class="pills"><span class="pill">${esc(s?.name||"No semester")}</span><span class="pill">${subjects().length} subjects</span><span class="pill">${x.a} absences</span>${x.low?`<span class="pill">⚠ ${x.low} below target</span>`:""}</div></div>`;
 }
-function openSub(id){editId=id||null;const s=S.subjects.find(x=>x.id===id)||{name:"",target:75,p0:0,a0:0,color:COLORS[0]};$("s-title").textContent=id?"Edit subject":"New subject";$("s-save").textContent=id?"Save changes":"Add subject";$("s-name").value=s.name;$("s-target").value=s.target;$("s-p").value=s.p0||0;$("s-a").value=s.a0||0;color=s.color;document.querySelectorAll("#s-colors button").forEach(b=>b.classList.toggle("on",b.dataset.color===color));open("m-sub");$("s-name").focus()}
-let editId=null;
+function pageHead(title,desc,action=""){return `<div class="pagehead"><div><h2>${title}</h2><p>${desc}</p></div>${action}</div>`}
+function empty(title,desc,button=""){return `<div class="empty"><b>${title}</b>${desc}${button?`<div style="margin-top:13px">${button}</div>`:""}</div>`}
+function subjectCard(s){
+ const x=stats(s),[kind,msg]=advice(s,x),pct=Math.min(100,x.pct),col=x.total&&x.pct<x.target?"var(--red)":s.color;
+ return `<article class="card"><div class="row"><span class="dot" style="background:${s.color};width:12px;height:12px"></span><div class="grow"><div class="subject-title">${esc(s.name)}</div><div class="subject-meta">${esc(s.code||"No subject code")} · Target ${x.target}%</div></div><button class="iconbtn" data-edit-sub="${s.id}" title="Edit">✎</button></div><div class="row between" style="margin-top:13px"><strong style="font-size:25px">${x.total?x.pct.toFixed(1):"0.0"}%</strong><span class="subject-meta">${x.p}/${x.total} attended</span></div><div class="progress"><span style="width:${pct}%;background:${col}"></span></div><div class="message ${kind}">${msg}</div><div class="actions"><button class="btn success" data-quick="p" data-id="${s.id}">✓ Present</button><button class="btn danger" data-quick="a" data-id="${s.id}">✕ Absent</button><button class="btn" data-edit-sub="${s.id}">Edit</button></div></article>`;
+}
+function renderToday(){
+ const list=subjects();let html=pageHead("Today","Your scheduled classes and quick attendance.");
+ html+=`<div class="toolbar"><input type="date" id="todayDate" value="${selectedDate}"><button class="btn soft" data-today-now>Today</button><button class="btn" data-add-att>＋ Add entry</button></div>`;
+ if(state.holidays[selectedDate])return html+`<div class="notice">🏖 ${esc(state.holidays[selectedDate])} — classes are not counted for this date.</div><button class="btn" data-holiday-remove="${selectedDate}">Remove holiday</button>`;
+ const dow=new Date(selectedDate+"T00:00:00").getDay(),di=(dow+6)%7;
+ const scheduled=di<5?state.timetable.periods.map((p,i)=>({slot:i,s:subjectById(state.timetable.slots[di+"-"+i])})).filter(x=>x.s&&x.s.semesterId===state.activeSemester):[];
+ if(!list.length)return html+empty("No subjects in this semester","Add a subject to begin.",'<button class="btn primary" data-add-sub>Add subject</button>');
+ if(!scheduled.length)html+=`<div class="notice">No timetable classes are assigned for ${dateFmt(selectedDate)}. You can still add attendance manually.</div>`;
+ if(scheduled.length){html+=`<div class="card"><div class="row between"><strong>Timetable classes</strong><span class="badge">${scheduled.length} scheduled</span></div>`;
+ scheduled.forEach(({slot,s})=>{const r=state.records.find(r=>r.sid===s.id&&r.date===selectedDate&&r.slot===slot);html+=`<div class="listrow"><div class="grow"><div class="subject-title">${esc(s.name)}</div><div class="subject-meta">${esc(state.timetable.periods[slot]?.time||"Period "+(slot+1))}${r?" · "+({p:"Present",a:"Absent",c:"Cancelled"}[r.status]):" · Not marked"}</div></div><button class="btn success" data-mark="p" data-id="${s.id}" data-date="${selectedDate}" data-slot="${slot}">✓</button><button class="btn danger" data-mark="a" data-id="${s.id}" data-date="${selectedDate}" data-slot="${slot}">✕</button><button class="btn" data-mark="c" data-id="${s.id}" data-date="${selectedDate}" data-slot="${slot}">–</button></div>`});
+ html+=`<div class="small muted" style="margin-top:8px">Present · Absent · Cancelled (cancelled classes do not count)</div></div>`}
+ html+=`<div class="section-title">Subject overview</div><div class="grid">${list.map(subjectCard).join("")}</div>`;
+ html+=`<div class="actions"><button class="btn" data-holiday-add="${selectedDate}">Mark ${selectedDate===today()?"today":"date"} as holiday</button></div>`;
+ return html;
+}
 function renderSubjects(){
-  if(!S.subjects.length)return `<div class="empty"><b>No subjects yet</b>Add your first subject, then log classes as you go.<div style="margin-top:16px"><button class="btn" data-addsub>Add subject</button></div></div>`;
-  return `<div class="grid">`+S.subjects.map(s=>{const st=stats(s),[k,m]=advice(s,st),col=st.t?(st.pct>=s.target?s.color:"var(--bad)"):s.color;
-    return `<div class="card"><div class="row"><div class="ring">${ringSVG(st.pct,col)}</div><div class="grow"><div class="name">${esc(s.name)}</div><div class="meta">${st.p} present · ${st.a} absent · target ${s.target}%</div></div><button class="x" data-editsub="${s.id}" aria-label="Edit subject">✏️</button></div>
-    <div class="bar"><i style="width:${Math.min(st.pct,100)}%;background:${col}"></i><u style="left:${s.target}%"></u></div>
-    <div class="msg ${k}">${m}</div>
-    <div class="acts"><button class="btn ok" data-quick="p" data-id="${s.id}">✓ Present</button><button class="btn bad" data-quick="a" data-id="${s.id}">✕ Absent</button><button class="btn dl" data-delsub="${s.id}">🗑 Delete</button></div></div>`}).join("")+`</div><div style="margin-top:14px"><button class="btn ghost" data-addsub>+ Add subject</button></div>`;
+ let html=pageHead("Subjects","Manage subjects, attendance targets and semester records.",'<button class="btn primary" data-add-sub>＋ Add subject</button>');
+ const list=subjects();if(!list.length)return html+empty("No subjects yet","Create your first subject to start tracking attendance.",'<button class="btn primary" data-add-sub>Add subject</button>');
+ return html+`<div class="grid">${list.map(s=>`<div>${subjectCard(s)}<div class="actions" style="padding:0 4px"><button class="btn" data-delete-sub="${s.id}">Delete subject</button></div></div>`).join("")}</div>`;
+}
+function renderTimetable(){
+ let html=pageHead("Timetable","Set your weekly class schedule. Tap Edit to change subjects and periods.",`<button class="btn ${timetableEdit?"primary":"soft"}" data-tt-edit>${timetableEdit?"Done":"Edit timetable"}</button>`);
+ html+=`<div class="card"><div class="row between"><strong>Weekly schedule</strong><span class="badge">Monday – Friday</span></div><div class="tablewrap" style="margin-top:12px"><div class="timetable"><div class="ttrow"><div></div>${DAYS.map(d=>`<div class="tthead">${d}</div>`).join("")}</div>`;
+ state.timetable.periods.forEach((p,i)=>{html+=`<div class="ttrow"><div class="tttime">${timetableEdit?`<button class="btn" data-period-time="${i}">✎ ${esc(p.time||"Period "+(i+1))}</button>`:`${esc(p.time||"Period "+(i+1))}`}</div>`;
+ for(let d=0;d<5;d++){const sid=state.timetable.slots[d+"-"+i],s=subjectById(sid);html+=`<button class="ttcell ${s?"filled":""}" style="${s?"--subject:"+s.color:""}" data-tt-cell="${d}-${i}">${s?esc(s.name):timetableEdit?"+ Assign":"—"}${s?`<span class="tiny">${esc(s.code||"")}</span>`:""}</button>`}html+=`</div>`});
+ html+=`</div></div><div class="actions"><button class="btn" data-add-period>＋ Add period</button><button class="btn" data-remove-period>− Remove last period</button></div></div>`;
+ html+=`<p class="footnote">The timetable is a template for the current semester. Marked attendance is stored separately by date, so changing the timetable does not rewrite past attendance.</p>`;
+ return html;
 }
 function renderPlanner(){
-  if(!S.subjects.length)return `<div class="empty"><b>Nothing to plan</b>Add subjects first.</div>`;
-  return `<div class="sub" style="margin-bottom:12px">Try a what-if: enter the classes left in your term and how many you plan to skip.</div><div class="grid">`+S.subjects.map(s=>{
-    const st=stats(s),pl=S.plan[s.id]||{left:20,skip:0},left=+pl.left||0,skip=Math.min(+pl.skip||0,left);
-    const fp=st.p+(left-skip),ft=st.t+left,fpct=ft?fp/ft*100:0,ok=fpct>=s.target;
-    const maxSkip=Math.max(0,Math.min(left,Math.floor((st.p+left)/(s.target/100)-st.t-left+left)-0));
-    let safe=0;for(let i=0;i<=left;i++){if((st.p+left-i)/(st.t+left)*100>=s.target)safe=i;else break}
-    return `<div class="card"><div class="name">${esc(s.name)}</div><div class="meta">Now ${st.t?st.pct.toFixed(1):0}% · target ${s.target}%</div>
-    <div class="two"><div><label>Classes left</label><input type="number" min="0" value="${left}" data-plan="left" data-id="${s.id}"></div><div><label>I’ll skip</label><input type="number" min="0" value="${skip}" data-plan="skip" data-id="${s.id}"></div></div>
-    <div class="msg ${ok?"ok":"bad"}">Projected: ${fpct.toFixed(1)}% ${ok?"✓":"✕ below target"}</div>
-    <div class="hint">${ft?"Max you can skip out of "+left+" and still hit "+s.target+"%: <b>"+safe+"</b>":""}</div></div>`}).join("")+`</div>`;
+ const list=subjects();let html=pageHead("Smart planner","Simulate future classes without changing your actual attendance.");
+ if(!list.length)return html+empty("Nothing to plan","Add subjects first.");
+ html+=`<div class="notice">Enter the number of classes expected before the semester ends and how many you plan to miss. Projections are estimates, not official college records.</div><div class="grid">`;
+ list.forEach(s=>{const x=stats(s),pl=state.plans[s.id]||{left:20,skip:0},left=Math.max(0,Number(pl.left)||0),skip=Math.min(left,Math.max(0,Number(pl.skip)||0)),projectedTotal=x.total+left,projectedPresent=x.p+left-skip,pct=projectedTotal?projectedPresent/projectedTotal*100:0,safe=Math.max(0,Math.min(left,Math.floor(x.p+left-s.target/100*projectedTotal+1e-9))),classesNeeded=x.pct>=x.target?0:(s.target>=100?Infinity:Math.ceil((s.target/100*x.total-x.p)/(1-s.target/100)));
+ html+=`<div class="card"><div class="subject-title">${esc(s.name)}</div><div class="subject-meta">Current ${x.total?x.pct.toFixed(1):"0.0"}% · Target ${x.target}%</div><div class="two"><div class="field"><label>Classes remaining</label><input type="number" min="0" max="500" data-plan="left" data-id="${s.id}" value="${left}"></div><div class="field"><label>Classes I'll miss</label><input type="number" min="0" max="${left}" data-plan="skip" data-id="${s.id}" value="${skip}"></div></div><div class="row between"><span class="muted small">Projected attendance</span><strong class="${pct>=x.target?"":"message bad"}">${projectedTotal?pct.toFixed(1):"0.0"}%</strong></div><div class="progress"><span style="width:${Math.min(100,pct)}%;background:${pct>=x.target?"var(--green)":"var(--red)"}"></span></div><div class="message ${pct>=x.target?"ok":"bad"}">${pct>=x.target?"✓ Projection meets your target":"⚠ Projection is below your target"}</div><div class="subject-meta">Maximum future classes you can miss: <b>${safe}</b> of ${left}</div><div class="subject-meta">${classesNeeded===Infinity?"Target cannot be reached at 100% after absences":classesNeeded?`Attend next ${classesNeeded} classes consecutively to reach target`:"Already at or above target"}</div></div>`});
+ html+=`</div>`;return html;
+}
+function renderAnalytics(){
+ const list=subjects();let html=pageHead("Analytics","Understand your attendance across this semester.");
+ if(!list.length)return html+empty("No data to analyse","Add subjects and log attendance.");
+ const x=overall(),allSemesterRecords=state.records.filter(r=>subjectById(r.sid)?.semesterId===state.activeSemester),conducted=allSemesterRecords.filter(r=>r.status!=="c"),present=conducted.filter(r=>r.status==="p").length,absent=conducted.filter(r=>r.status==="a").length,cancelled=allSemesterRecords.filter(r=>r.status==="c").length;
+ html+=`<div class="grid"><div class="card"><div class="stat">${x.pct.toFixed(1)}%</div><div class="statlabel">Overall attendance (including starting counts)</div></div><div class="card"><div class="stat">${x.p}</div><div class="statlabel">Classes attended</div></div><div class="card"><div class="stat">${x.a}</div><div class="statlabel">Classes missed</div></div><div class="card"><div class="stat">${x.low}</div><div class="statlabel">Subjects below target</div></div></div>`;
+ html+=`<div class="section-title">Subject comparison</div><div class="card">`;
+ list.forEach(s=>{const st=stats(s);html+=`<div style="margin:12px 0"><div class="row between"><strong>${esc(s.name)}</strong><strong>${st.total?st.pct.toFixed(1):"0.0"}%</strong></div><div class="progress"><span style="width:${Math.min(100,st.pct)}%;background:${st.total&&st.pct<st.target?"var(--red)":s.color}"></span></div><div class="targetline"><span>${st.p} present · ${st.a} absent</span><span>Target ${st.target}%</span></div></div>`});
+ html+=`</div><div class="section-title">Monthly attendance</div><div class="card"><div class="muted small">Recorded classes only; starting counts are not assigned to a month.</div>`;
+ const months={};conducted.forEach(r=>{if(!months[r.date.slice(0,7)])months[r.date.slice(0,7)]={p:0,a:0};if(r.status==="p")months[r.date.slice(0,7)].p++;if(r.status==="a")months[r.date.slice(0,7)].a++});
+ const keys=Object.keys(months).sort().slice(-6);if(!keys.length)html+=`<p class="muted" style="margin-top:12px">No dated attendance entries yet.</p>`;
+ keys.forEach(k=>{const m=months[k],t=m.p+m.a,p=t?m.p/t*100:0;html+=`<div style="margin:12px 0"><div class="row between"><strong>${new Date(k+"-01T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"})}</strong><span>${p.toFixed(1)}%</span></div><div class="barline"><span style="width:${p}%;background:var(--green)"></span><span style="width:${100-p}%;background:var(--red)"></span></div><div class="subject-meta">${m.p} present · ${m.a} absent</div></div>`});
+ html+=`</div><div class="section-title">Attendance totals</div><div class="card"><div class="row between"><span>Present</span><b>${present}</b></div><div class="row between"><span>Absent</span><b>${absent}</b></div><div class="row between"><span>Cancelled</span><b>${cancelled}</b></div></div>`;
+ return html;
 }
 function renderHistory(){
-  let rs=S.records.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
-  const opts=`<option value="all">All subjects</option>`+S.subjects.map(s=>`<option value="${s.id}" ${filter===s.id?"selected":""}>${esc(s.name)}</option>`).join("");
-  if(filter!=="all")rs=rs.filter(r=>r.sid===filter);
-  const cnt={};rs.filter(r=>r.status==="a"&&r.reason).forEach(r=>{const k=r.reason.trim().toLowerCase();cnt[k]=(cnt[k]||0)+1});
-  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  return `<div class="filters"><select id="f-sub">${opts}</select></div>`+
-  (top.length?`<div class="card" style="margin-bottom:14px"><div class="meta">Why you missed classes</div><div class="reasons">${top.map(([k,v])=>`<span>${esc(k)} ×${v}</span>`).join("")}</div></div>`:"")+
-  (rs.length?`<div class="card">`+rs.map(r=>{const s=S.subjects.find(x=>x.id===r.sid);
-    return `<div class="log"><div class="dot ${r.status}">${{p:"✓",a:"✕",c:"–"}[r.status]}</div><div class="grow"><div class="name">${s?esc(s.name):"Deleted subject"}</div><div class="meta">${fmt(r.date)}${r.slot!=null?" · "+plab(r.slot):""}${r.status==="a"&&r.reason?" · "+esc(r.reason):""}${r.status==="c"?" · Cancelled":""}</div></div><button class="x" data-delrec="${r.id}" aria-label="Delete entry">✕</button></div>`}).join("")+`</div>`:`<div class="empty"><b>No entries yet</b>Tap “Add attendance” to log your first class.</div>`);
+ let rs=state.records.filter(r=>subjectById(r.sid)?.semesterId===state.activeSemester).sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+ if(activeFilter!=="all")rs=rs.filter(r=>r.sid===activeFilter);
+ let html=pageHead("History","Review, correct or remove past attendance.");
+ html+=`<div class="toolbar"><select id="historyFilter"><option value="all">All subjects</option>${subjects().map(s=>`<option value="${s.id}" ${activeFilter===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select><button class="btn" data-export-csv>Export CSV</button></div>`;
+ if(!rs.length)return html+empty("No attendance records","Your recorded classes will appear here.");
+ html+=`<div class="card">`;rs.forEach(r=>{const s=subjectById(r.sid);html+=`<div class="listrow"><span class="badge ${r.status==="p"?"present":r.status==="a"?"absent":"cancelled"}">${r.status==="p"?"✓ Present":r.status==="a"?"✕ Absent":"– Cancelled"}</span><div class="grow"><div class="subject-title">${esc(s?.name||"Unknown subject")}</div><div class="subject-meta">${dateFmt(r.date)}${r.slot!=null?" · "+esc(state.timetable.periods[r.slot]?.time||"Period "+(r.slot+1)):" · Manual entry"}${r.reason?" · "+esc(r.reason):""}</div></div><button class="iconbtn" data-edit-rec="${r.id}" title="Edit record">✎</button><button class="iconbtn" data-delete-rec="${r.id}" title="Delete record">×</button></div>`});html+=`</div>`;return html;
 }
-const DN=["Mon","Tue","Wed","Thu","Fri"];
-function mon(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
-let wk=mon(new Date()),ttEdit=false,slotKey="",qctx=null,perIdx=0,cfn=null;
-function plab(i){const p=S.tt.periods[i];return "Hour "+(+i+1)+(p&&p.t?" ("+p.t+")":"")}
-function renderToday(){
-  if(!S.subjects.length)return renderSubjects();
-  const now=new Date(),g=now.getDay(),ds=iso(now);
-  if(g===0||g===6)return `<div class="empty"><b>No classes on weekends</b>Enjoy your time off.</div>`;
-  if(S.hol[ds])return `<div class="empty"><b>Holiday today</b>No classes are counted today.<div style="margin-top:16px"><button class="btn ghost" data-hol="rm" data-date="${ds}">Remove holiday</button></div></div>`;
-  const items=S.tt.periods.map((p,i)=>({i,s:S.subjects.find(x=>x.id===S.tt.slots[(g-1)+"-"+i])})).filter(x=>x.s);
-  if(!items.length)return `<div class="empty"><b>No classes scheduled today</b>Set up your timetable and today’s classes will appear here.<div style="margin-top:16px"><button class="btn" data-t="timetable">Open timetable</button></div></div>`;
-  const find=(s,i)=>S.records.find(r=>r.sid===s.id&&r.date===ds&&r.slot===i);
-  const done=items.filter(x=>find(x.s,x.i)).length;
-  return `<div class="sub" style="margin-bottom:10px"><b>Today’s classes</b> · ${done} of ${items.length} marked</div><div class="card">`+items.map(({i,s})=>{
-    const r=find(s,i),st=r?r.status:"",a=`data-id="${s.id}" data-per="${i}"`;
-    return `<div class="log"><div class="dot" style="background:color-mix(in srgb,${s.color} 18%,var(--card));color:${s.color}">${i+1}</div><div class="grow"><div class="name">${esc(s.name)}</div><div class="meta">${esc(S.tt.periods[i].t||"Hour "+(i+1))}${st?" · "+{p:"Present",a:"Absent"+(r.reason?" – "+esc(r.reason):""),c:"Cancelled"}[st]:""}</div></div><button class="btn ok ${st==="p"?"sel":""}" data-tq="p" ${a} aria-label="Present">✓</button><button class="btn bad ${st==="a"?"sel":""}" data-tq="a" ${a} aria-label="Absent">✕</button><button class="btn cn ${st==="c"?"sel":""}" data-tq="c" ${a} aria-label="Cancelled">–</button></div>`}).join("")+`</div><div class="hint" style="margin-top:10px">✓ present · ✕ absent (you can add a reason) · – class cancelled</div><div style="margin-top:12px"><button class="btn ghost" data-hol="add" data-date="${ds}">Mark today as holiday</button></div>`;
-}
-function renderTT(){
-  if(!S.subjects.length)return `<div class="empty"><b>Add subjects first</b>Then build your weekly timetable.</div>`;
-  const days=DN.map((n,i)=>{const d=new Date(wk);d.setDate(d.getDate()+i);return d}),td=iso(new Date());
-  const f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
-  const np=S.tt.periods.length;
-  let h=`<div class="row" style="margin-bottom:12px"><button class="ibtn" data-wk="-1" aria-label="Previous week">‹</button><div class="grow" style="text-align:center"><b>${f(days[0])} – ${f(days[4])}</b></div><button class="ibtn" data-wk="1" aria-label="Next week">›</button></div><div class="tt"><div class="ttg" style="grid-template-columns:56px repeat(${np},minmax(92px,1fr));min-width:${56+np*98}px"><div></div>`;
-  S.tt.periods.forEach((p,i)=>{
-    h+=ttEdit?`<button class="pl ph" data-pertime="${i}"><b>Hour ${i+1}</b><span>${esc(p.t||"set time")}</span></button>`:`<div class="pl ph"><b>Hour ${i+1}</b><span>${esc(p.t||"")}</span></div>`;
-  });
-  days.forEach((d,di)=>{
-    h+=`<div class="th dl ${iso(d)===td?"tdy":""}">${DN[di]}<small>${d.getDate()}${S.hol[iso(d)]?" 🏖":""}</small></div>`;
-    S.tt.periods.forEach((p,i)=>{
-      const sid=S.tt.slots[di+"-"+i],s=S.subjects.find(x=>x.id===sid);
-      if(!s){h+=ttEdit?`<button class="cell free" data-cell="1" data-day="${di}" data-per="${i}">+</button>`:`<div class="cell free">–</div>`;return}
-      const hol=S.hol[iso(d)],r=hol?null:S.records.find(x=>x.sid===sid&&x.date===iso(d)&&x.slot===i),st=hol?"h":(r?r.status:"");
-      h+=`<button class="cell ${st}" style="--c:${s.color}" data-cell="1" data-day="${di}" data-per="${i}"><span>${esc(s.name)}</span>${st?`<em>${{p:"✓ Present",a:"✕ Absent",c:"Cancelled",h:"Holiday"}[st]}</em>`:""}${st==="a"&&r.reason?`<small>${esc(r.reason)}</small>`:""}</button>`;
-    });
-  });
-  h+=`</div></div><div class="acts"><button class="btn ghost" data-ttedit>${ttEdit?"Done editing":"Edit timetable"}</button>${ttEdit?`<button class="btn ghost" data-addper>+ Hour</button><button class="btn ghost" data-delper>– Hour</button>`:""}</div>`;
-  h+=`<div class="hint" style="margin-top:10px">${ttEdit?"Tap a slot to choose its subject. Tap an hour label to set its time.":"Tap a class to mark it present, absent or cancelled for that day."}</div>`;
-  const c={};S.records.forEach(r=>{if(r.status==="a"&&typeof r.slot==="number"){const g=new Date(r.date+"T00:00").getDay();if(g===0||g===6)return;const k=(g-1)+"-"+r.slot;c[k]=(c[k]||0)+1}});
-  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
-  if(top){const [di,pi]=top[0].split("-");h+=`<div class="msg bad" style="margin-top:12px">You miss most at ${DN[di]}, ${plab(+pi)} (${top[1]}×)</div>`}
-  h+=`<div class="legend"><span>✓ Present</span><span style="color:var(--bad)">✕ Absent</span><span>Cancelled (faded)</span></div>`;
-  return h;
+function renderSettings(){
+ const set=state.settings;let html=pageHead("Settings","Personalize the app and manage your local data.");
+ html+=`<div class="grid"><div class="card"><strong>Appearance</strong><div class="field"><label>Theme</label><select id="settingTheme"><option value="system" ${set.theme==="system"?"selected":""}>System default</option><option value="light" ${set.theme==="light"?"selected":""}>Light</option><option value="dark" ${set.theme==="dark"?"selected":""}>Dark</option></select></div></div>
+ <div class="card"><strong>Attendance defaults</strong><div class="field"><label>Default attendance target (%)</label><input id="settingTarget" type="number" min="1" max="100" value="${set.defaultTarget}"></div><div class="small muted">New subjects use this target. Existing subject targets remain unchanged.</div></div>
+ <div class="card"><strong>Semester management</strong><div class="field"><label>Active semester</label><select id="activeSemester">${state.semesters.map(s=>`<option value="${s.id}" ${s.id===state.activeSemester?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div class="actions"><button class="btn" data-add-semester>＋ Add semester</button><button class="btn" data-rename-semester>Rename active</button></div><div class="small muted" style="margin-top:8px">Switching semester changes the visible subjects and their attendance. Older semester records are retained.</div></div>
+ <div class="card"><strong>Backup and reports</strong><p class="small muted">Your data is stored in this browser. Export backups regularly, especially before clearing browser data or changing devices.</p><div class="actions"><button class="btn primary" data-backup>Export backup</button><button class="btn" data-restore>Restore backup</button><button class="btn" data-print>Print report</button></div><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div>
+ <div class="card"><strong>Storage and privacy</strong><p class="small muted">No account or cloud server is required. Attendance records stay in this browser's local database. Private browsing, browser cleanup and device loss can still remove them.</p><div class="actions"><button class="btn" data-persist-storage>Request persistent storage</button><button class="btn danger" data-reset>Delete all app data</button></div></div>
+ <div class="card"><strong>Install app</strong><p class="small muted">If your browser supports installation, use its menu and choose “Install app” or “Add to Home screen”. Offline app-shell support works after the first successful load.</p><div class="actions"><button class="btn" data-install>Install instructions</button></div></div></div>`;
+ return html;
 }
 function render(){
-  renderHero();
-  $("view").innerHTML=tab==="today"?renderToday():tab==="subjects"?renderSubjects():tab==="timetable"?renderTT():tab==="planner"?renderPlanner():renderHistory();
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
-  $("fab").style.display=S.subjects.length?"":"none";
+ theme();hero();
+ $("dateLabel").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+ $("view").innerHTML=({today:renderToday,subjects:renderSubjects,timetable:renderTimetable,planner:renderPlanner,analytics:renderAnalytics,history:renderHistory,settings:renderSettings}[page])();
+ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ $("addFab").classList.toggle("hidden",!["today","subjects"].includes(page));
 }
-function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1800)}
-const open=id=>$(id).classList.add("open"),close=()=>document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"));
-
-function openAtt(sid,st,date,slot){
-  if(!S.subjects.length){open("m-sub");return}
-  $("a-sub").innerHTML=S.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
-  if(sid)$("a-sub").value=sid;
-  $("a-slot").innerHTML=`<option value="">Not specified</option>`+S.tt.periods.map((p,i)=>`<option value="${i}">${plab(i)}</option>`).join("");
-  date=date||iso(new Date());$("a-date").value=date;$("a-slot").value=slot==null?"":slot;
-  const ex=slot==null?null:S.records.find(r=>r.sid===$("a-sub").value&&r.date===date&&r.slot===slot);
-  $("a-reason").value=ex&&ex.status==="a"?ex.reason:"";if(ex)st=ex.status;
-  setStatus(st||"p");open("m-att");
+function saveRecord(sid,status,date,reason="",slot=null,id=null){
+ const match=slot==null?null:state.records.find(r=>r.sid===sid&&r.date===date&&r.slot===slot&&r.id!==id);
+ if(match){match.status=status;match.reason=reason;match.ts=Date.now()}
+ else if(id){const r=state.records.find(x=>x.id===id);if(r)Object.assign(r,{sid,status,date,reason,slot,ts:Date.now()})}
+ else state.records.push({id:uid(),sid,status,date,reason,slot,ts:Date.now()});
+ save();render();
 }
-function setStatus(s){status=s;document.querySelectorAll("#a-seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));$("a-reasonbox").style.display=s==="a"?"block":"none"}
-function addRec(sid,st,date,reason,slot){slot=slot==null?null:slot;if(slot!==null)S.records=S.records.filter(r=>!(r.sid===sid&&r.date===date&&r.slot===slot));S.records.push({id:uid(),sid,status:st,date,reason:reason||"",slot,ts:Date.now()});save();render()}
-
-$("a-chips").innerHTML=PRESETS.map(p=>`<button type="button" data-chip="${p}">${p}</button>`).join("");
-$("s-colors").innerHTML=COLORS.map((c,i)=>`<button type="button" style="background:${c}" class="${i?"":"on"}" data-color="${c}" aria-label="Colour ${i+1}"></button>`).join("");
-
+function subjectForm(id){
+ const s=id?subjectById(id):null;
+ const body=`<div class="field"><label>Subject name *</label><input id="fName" maxlength="60" value="${esc(s?.name||"")}" placeholder="e.g. Psychological Assessment"></div>
+ <div class="two"><div class="field"><label>Subject code</label><input id="fCode" maxlength="20" value="${esc(s?.code||"")}" placeholder="PSY301"></div><div class="field"><label>Attendance target (%)</label><input id="fTarget" type="number" min="1" max="100" value="${s?.target??state.settings.defaultTarget}"></div></div>
+ <div class="two"><div class="field"><label>Already attended</label><input id="fP0" type="number" min="0" value="${s?.p0||0}"></div><div class="field"><label>Already absent</label><input id="fA0" type="number" min="0" value="${s?.a0||0}"></div></div>
+ <div class="field"><label>Semester</label><select id="fSemester">${state.semesters.map(x=>`<option value="${x.id}" ${(s?.semesterId||state.activeSemester)===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
+ <div class="field"><label>Subject colour</label><div class="row">${COLORS.map(c=>`<button type="button" data-color-choice="${c}" style="width:27px;height:27px;border-radius:50%;border:3px solid ${(s?.color||COLORS[0])===c?"var(--ink)":"transparent"};background:${c}"></button>`).join("")}</div></div>
+ <div class="field"><label><input id="fActive" type="checkbox" ${s?.active===false?"":"checked"} style="width:auto"> Active subject</label></div>`;
+ modal(s?"Edit subject":"Add subject","Set up a subject and its attendance rules.",body,`<button class="btn" data-close>Cancel</button><button class="btn primary" data-save-sub="${id||""}">${s?"Save changes":"Add subject"}</button>`);
+ window._chosenColor=s?.color||COLORS[0];
+}
+function attendanceForm(record=null,preset={}){
+ const r=record||{},list=state.subjects.filter(s=>s.active!==false);
+ if(!list.length){toast("Add a subject first");page="subjects";render();return}
+ const body=`<div class="field"><label>Subject</label><select id="fAttSub">${list.map(s=>`<option value="${s.id}" ${(r.sid||preset.sid||list[0].id)===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+ <div class="two"><div class="field"><label>Date</label><input type="date" id="fAttDate" value="${r.date||preset.date||selectedDate}"></div><div class="field"><label>Period (optional)</label><select id="fAttSlot"><option value="">Manual / not specified</option>${state.timetable.periods.map((p,i)=>`<option value="${i}" ${String(r.slot??preset.slot??"")===String(i)?"selected":""}>${esc(p.time||"Period "+(i+1))}</option>`).join("")}</select></div></div>
+ <div class="field"><label>Status</label><select id="fAttStatus"><option value="p" ${r.status==="p"||!r.status?"selected":""}>Present</option><option value="a" ${r.status==="a"?"selected":""}>Absent</option><option value="c" ${r.status==="c"?"selected":""}>Cancelled</option></select></div>
+ <div class="field" id="reasonField"><label>Reason (optional)</label><input id="fAttReason" maxlength="100" value="${esc(r.reason||"")}" placeholder="Sick, college event, personal work…"></div>`;
+ modal(record?"Edit attendance":"Log attendance","Cancelled classes are excluded from attendance calculations.",body,`<button class="btn" data-close>Cancel</button><button class="btn primary" data-save-att="${record?.id||""}">Save attendance</button>`);
+ $("fAttStatus").addEventListener("change",()=>{$("reasonField").classList.toggle("hidden",$("fAttStatus").value!=="a")});
+ $("reasonField").classList.toggle("hidden",($("fAttStatus").value!=="a"));
+}
+function deleteConfirm(title,desc,fn){modal(title,desc,"",`<button class="btn" data-close>Cancel</button><button class="btn danger" id="confirmDelete">Delete</button>`);$("confirmDelete").onclick=()=>{fn();closeModal();save();render();toast("Deleted")}}
+function exportBackup(){
+ const data={app:"Attendance Planner",schemaVersion:2,exportedAt:new Date().toISOString(),state};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`attendance-planner-backup-${today()}.json`;a.click();URL.revokeObjectURL(url);toast("Backup exported");
+}
+function importBackupObject(o){
+ const candidate=o?.state||o;if(!candidate||!Array.isArray(candidate.subjects)||!Array.isArray(candidate.records))throw Error("Invalid backup");
+ state=normalize(candidate);persist().then(()=>{page="today";render();toast("Backup restored successfully")});
+}
+function exportCSV(){
+ const rows=[["Date","Semester","Subject","Status","Reason","Period"]];
+ state.records.filter(r=>subjectById(r.sid)?.semesterId===state.activeSemester).sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>rows.push([r.date,sem()?.name||"",subjectById(r.sid)?.name||"Deleted subject",{p:"Present",a:"Absent",c:"Cancelled"}[r.status],r.reason,r.slot==null?"":state.timetable.periods[r.slot]?.time||""]));
+ const csv=rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ download(new Blob([csv],{type:"text/csv"}),`attendance-${today()}.csv`);
+}
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function printReport(){
+ const x=overall(),list=subjects();const w=window.open("","_blank");if(!w){toast("Allow pop-ups to print the report");return}
+ w.document.write(`<html><head><title>Attendance report</title><style>body{font:14px Arial;padding:30px;color:#172033}h1{margin-bottom:3px}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #ddd;padding:9px;text-align:left}th{background:#f2f3f7}.muted{color:#666}</style></head><body><h1>Attendance Planner</h1><div class="muted">${esc(sem()?.name||"Semester")} · Generated ${dateFmt(today())}</div><h2>Overall: ${x.pct.toFixed(1)}%</h2><p>${x.p} attended · ${x.a} absent · ${x.total} conducted</p><table><tr><th>Subject</th><th>Present</th><th>Absent</th><th>Attendance</th><th>Target</th></tr>${list.map(s=>{const st=stats(s);return `<tr><td>${esc(s.name)}</td><td>${st.p}</td><td>${st.a}</td><td>${st.pct.toFixed(1)}%</td><td>${st.target}%</td></tr>`}).join("")}</table><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
+}
+function setPage(p){page=p;render()}
 document.addEventListener("click",e=>{
-  const t=e.target.closest("button,.modal");if(!t)return;
-  if(t.classList.contains("modal")&&e.target===t){close();return}
-  const d=t.dataset;
-  if(d.t){tab=d.t;render()}
-  else if(d.close!==undefined)close();
-  else if(d.addsub!==undefined)openSub();
-  else if(d.editsub)openSub(d.editsub);
-  else if(d.hol){if(d.hol==="add")S.hol[d.date]="Holiday";else delete S.hol[d.date];save();render();toast("Holiday updated")}
-  else if(d.quick){if(d.quick==="a")openAtt(d.id,"a");else{addRec(d.id,"p",iso(new Date()));toast("Marked present for today")}}
-  else if(d.delsub){const s=S.subjects.find(x=>x.id===d.delsub);if(!s)return;$("c-t").textContent="Delete "+s.name+"?";$("c-s").textContent="This removes the subject and all its attendance entries. This can’t be undone.";cfn=()=>{S.subjects=S.subjects.filter(x=>x.id!==s.id);S.records=S.records.filter(r=>r.sid!==s.id);Object.keys(S.tt.slots).forEach(k=>{if(S.tt.slots[k]===s.id)delete S.tt.slots[k]});save();render();toast("Subject deleted")};open("m-c")}
-  else if(d.delrec){S.records=S.records.filter(r=>r.id!==d.delrec);save();render();toast("Entry removed")}
-  else if(d.s)setStatus(d.s);
-  else if(d.chip){$("a-reason").value=d.chip}
-  else if(d.color){color=d.color;document.querySelectorAll("#s-colors button").forEach(b=>b.classList.toggle("on",b===t))}
-  else if(d.tq){if(d.tq==="a")openAtt(d.id,"a",iso(new Date()),+d.per);else{addRec(d.id,d.tq,iso(new Date()),"",+d.per);toast(d.tq==="p"?"Marked present":"Marked cancelled")}}
-  else if(t.id==="bak"){$("b-data").value=JSON.stringify(S);open("m-bak")}
-  else if(t.id==="b-copy"){const b=$("b-data");b.select();try{navigator.clipboard.writeText(b.value).then(()=>toast("Backup copied"),()=>{document.execCommand("copy");toast("Backup copied")})}catch(x){try{document.execCommand("copy");toast("Backup copied")}catch(y){toast("Select and copy the text manually")}}}
-  else if(t.id==="b-imp"){try{const o=JSON.parse($("b-data").value);if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;S=Object.assign({plan:{},tt:S.tt,hol:{}},o);save();close();render();toast("Backup restored")}catch(x){toast("That backup text isn’t valid")}}
-  else if(d.qm){const q=qctx;if(!q)return;if(d.qm==="a"){close();openAtt(q.sid,"a",q.date,q.slot)}else if(d.qm==="h"){if(S.hol[q.date])delete S.hol[q.date];else S.hol[q.date]="Holiday";save();close();render();toast("Holiday updated")}else if(d.qm==="x"){S.records=S.records.filter(r=>!(r.sid===q.sid&&r.date===q.date&&r.slot===q.slot));save();close();render();toast("Mark cleared")}else{addRec(q.sid,d.qm,q.date,"",q.slot);close();toast(d.qm==="p"?"Marked present":"Marked cancelled")}}
-  else if(t.id==="c-ok"){const f=cfn;cfn=null;close();if(f)f()}
-  else if(t.id==="pt-save"){S.tt.periods[perIdx].t=$("pt-in").value.trim().slice(0,20);save();close();render()}
-  else if(d.wk){wk.setDate(wk.getDate()+7*(+d.wk));render()}
-  else if(d.ttedit!==undefined){ttEdit=!ttEdit;render()}
-  else if(d.cell!==undefined){const di=+d.day,i=+d.per,key=di+"-"+i;
-    if(ttEdit){slotKey=key;$("sl-sub").innerHTML=`<option value="">Free hour</option>`+S.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");$("sl-sub").value=S.tt.slots[key]||"";open("m-slot")}
-    else{const x=new Date(wk);x.setDate(x.getDate()+di);const s=S.subjects.find(z=>z.id===S.tt.slots[key]);if(!s)return;qctx={sid:s.id,date:iso(x),slot:i};const r=S.records.find(z=>z.sid===s.id&&z.date===qctx.date&&z.slot===i);$("q-t").textContent=s.name;$("q-s").textContent=fmt(qctx.date)+" · "+plab(i)+(r?" · currently "+{p:"present",a:"absent",c:"cancelled"}[r.status]:"");$("q-h").textContent=S.hol[qctx.date]?"Remove holiday":"Mark holiday";open("m-q")}}
-  else if(d.addper!==undefined){S.tt.periods.push({t:""});save();render()}
-  else if(d.delper!==undefined){if(S.tt.periods.length>1){const idx=S.tt.periods.length-1;S.tt.periods.pop();Object.keys(S.tt.slots).forEach(k=>{if(k.endsWith("-"+idx))delete S.tt.slots[k]});save();render()}}
-  else if(d.pertime!==undefined){perIdx=+d.pertime;$("pt-in").value=S.tt.periods[perIdx].t||"";open("m-pt");$("pt-in").focus()}
-  else if(t.id==="sl-save"){const v=$("sl-sub").value;if(v)S.tt.slots[slotKey]=v;else delete S.tt.slots[slotKey];save();close();render()}
-  else if(t.id==="fab")openAtt();
-  else if(t.id==="a-save"){const sid=$("a-sub").value,date=$("a-date").value;if(!date){toast("Pick a date");return}
-    const sl=$("a-slot").value;addRec(sid,status,date,status==="a"?$("a-reason").value.trim()||"No reason given":"",sl===""?null:+sl);close();toast("Attendance saved")}
-  else if(t.id==="s-save"){const n=$("s-name").value.trim();if(!n){toast("Enter a subject name");return}
-    const tg=Math.min(100,Math.max(1,+$("s-target").value||75));
-    const o={name:n,target:tg,color,p0:Math.max(0,+$("s-p").value||0),a0:Math.max(0,+$("s-a").value||0)};if(editId){Object.assign(S.subjects.find(x=>x.id===editId),o);toast("Subject updated")}else{S.subjects.push(Object.assign({id:uid()},o));toast("Subject added")}save();close();render()}
-  else if(t.id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.page){setPage(d.page);return}
+ if(d.close!==undefined){closeModal();return}
+ if(d.addSub!==undefined){subjectForm();return}
+ if(d.editSub){subjectForm(d.editSub);return}
+ if(d.saveSub!==undefined){
+  const name=$("fName").value.trim();if(!name){toast("Enter a subject name");return}
+  const id=d.saveSub,old=id?subjectById(id):null,obj={name,code:$("fCode").value.trim(),target:clamp($("fTarget").value,1,100),p0:Math.max(0,Number($("fP0").value)||0),a0:Math.max(0,Number($("fA0").value)||0),semesterId:$("fSemester").value,color:window._chosenColor||COLORS[0],active:$("fActive").checked};
+  if(old)Object.assign(old,obj);else state.subjects.push({id:uid(),...obj});state.activeSemester=obj.semesterId;save();closeModal();render();toast(old?"Subject updated":"Subject added");return;
+ }
+ if(d.colorChoice){window._chosenColor=d.colorChoice;document.querySelectorAll("[data-color-choice]").forEach(x=>x.style.borderColor=x.dataset.colorChoice===d.colorChoice?"var(--ink)":"transparent");return}
+ if(d.addAtt!==undefined){attendanceForm();return}
+ if(d.saveAtt!==undefined){
+  const sid=$("fAttSub").value,date=$("fAttDate").value,slot=$("fAttSlot").value===""?null:Number($("fAttSlot").value),status=$("fAttStatus").value,id=d.saveAtt||null;
+  if(!date){toast("Choose a date");return}
+  saveRecord(sid,status,date,$("fAttReason").value.trim(),slot,id);closeModal();toast("Attendance saved");return;
+ }
+ if(d.quick){attendanceForm(null,{sid:d.id,date:today(),slot:null});if(d.quick==="a")$("fAttStatus").value="a";return}
+ if(d.mark){saveRecord(d.id,d.mark,d.date,"",Number(d.slot));toast("Attendance updated");return}
+ if(d.todayNow){selectedDate=today();render();return}
+ if(d.holidayAdd){const date=d.holidayAdd;modal("Mark holiday",date,"<div class='field'><label>Holiday name (optional)</label><input id='holidayName' placeholder='College holiday'></div>",`<button class="btn" data-close>Cancel</button><button class="btn primary" id="saveHoliday">Save holiday</button>`);$("saveHoliday").onclick=()=>{state.holidays[date]=$("holidayName").value.trim()||"Holiday";save();closeModal();render()};return}
+ if(d.holidayRemove){delete state.holidays[d.holidayRemove];save();render();return}
+ if(d.ttEdit!==undefined){timetableEdit=!timetableEdit;render();return}
+ if(d.ttCell){const [day,period]=d.ttCell.split("-").map(Number);if(!timetableEdit){toast("Choose Edit timetable to change this slot");return}
+  modal("Assign class",`${DAYS[day]} · ${state.timetable.periods[period]?.time||"Period "+(period+1)}`,`<div class="field"><label>Subject</label><select id="ttSubject"><option value="">Free period</option>${subjects().map(s=>`<option value="${s.id}" ${state.timetable.slots[d.ttCell]===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>`,`<button class="btn" data-close>Cancel</button><button class="btn primary" id="saveSlot">Save</button>`);
+  $("saveSlot").onclick=()=>{const v=$("ttSubject").value;if(v)state.timetable.slots[d.ttCell]=v;else delete state.timetable.slots[d.ttCell];save();closeModal();render()};return;
+ }
+ if(d.periodTime!==undefined){const i=Number(d.periodTime);modal("Edit period time","Enter a label such as 9:00 – 10:00",`<div class="field"><label>Time</label><input id="periodInput" value="${esc(state.timetable.periods[i].time||"")}"></div>`,`<button class="btn" data-close>Cancel</button><button class="btn primary" id="savePeriod">Save</button>`);$("savePeriod").onclick=()=>{state.timetable.periods[i].time=$("periodInput").value.trim();save();closeModal();render()};return}
+ if(d.addPeriod!==undefined){state.timetable.periods.push({time:""});save();render();return}
+ if(d.removePeriod!==undefined){if(state.timetable.periods.length<=1){toast("Keep at least one period");return}const i=state.timetable.periods.length-1;state.timetable.periods.pop();Object.keys(state.timetable.slots).forEach(k=>{if(k.endsWith("-"+i))delete state.timetable.slots[k]});save();render();return}
+ if(d.editRec){attendanceForm(state.records.find(r=>r.id===d.editRec));return}
+ if(d.deleteRec){const r=state.records.find(r=>r.id===d.deleteRec);deleteConfirm("Delete attendance entry?",r?`${dateFmt(r.date)} · ${subjectById(r.sid)?.name||"Subject"}`:"This cannot be undone.",()=>state.records=state.records.filter(x=>x.id!==d.deleteRec));return}
+ if(d.deleteSub){const s=subjectById(d.deleteSub);deleteConfirm(`Delete ${s?.name||"subject"}?`,"This removes its attendance records and timetable assignments. Export a backup first if you may need them.",()=>{state.subjects=state.subjects.filter(x=>x.id!==d.deleteSub);state.records=state.records.filter(x=>x.sid!==d.deleteSub);Object.keys(state.timetable.slots).forEach(k=>{if(state.timetable.slots[k]===d.deleteSub)delete state.timetable.slots[k]});delete state.plans[d.deleteSub]});return}
+ if(d.exportCsv){exportCSV();return}
+ if(d.backup){exportBackup();return}
+ if(d.restore){$("restoreFile").click();return}
+ if(d.print){printReport();return}
+ if(d.persistStorage){if(navigator.storage?.persist){navigator.storage.persist().then(v=>toast(v?"Persistent storage granted":"Browser did not grant persistent storage"))}else toast("Persistent storage is not supported in this browser");return}
+ if(d.reset){deleteConfirm("Delete all Attendance Planner data?","This permanently removes subjects, attendance, timetable and settings from this browser.",()=>{state=normalize({});persist()});return}
+ if(d.addSemester){modal("Add semester","Create a separate academic record set.",'<div class="field"><label>Semester name</label><input id="newSem" placeholder="e.g. Semester 4"></div>','<button class="btn" data-close>Cancel</button><button class="btn primary" id="saveSem">Add semester</button>');$("saveSem").onclick=()=>{const name=$("newSem").value.trim();if(!name){toast("Enter a semester name");return}const s={id:uid(),name};state.semesters.push(s);state.activeSemester=s.id;save();closeModal();render()};return}
+ if(d.renameSemester){const s=sem();if(!s)return;modal("Rename semester","Update the active semester name.",`<div class="field"><label>Name</label><input id="renameSem" value="${esc(s.name)}"></div>`,'<button class="btn" data-close>Cancel</button><button class="btn primary" id="saveRename">Save</button>');$("saveRename").onclick=()=>{const n=$("renameSem").value.trim();if(n)s.name=n;save();closeModal();render()};return}
+ if(d.install){toast("Use your browser menu → Install app / Add to Home screen");return}
 });
 document.addEventListener("change",e=>{
-  const d=e.target.dataset;
-  if(d.plan){const p=S.plan[d.id]||(S.plan[d.id]={left:20,skip:0});p[d.plan]=Math.max(0,+e.target.value||0);save();const pos=e.target.selectionStart;const k=d.plan,id=d.id;render();const n=document.querySelector(`[data-plan="${k}"][data-id="${id}"]`);if(n){n.focus()}}
+ const t=e.target;
+ if(t.id==="todayDate"){selectedDate=t.value||today();render()}
+ if(t.id==="historyFilter"){activeFilter=t.value;render()}
+ if(t.id==="settingTheme"){state.settings.theme=t.value;save();render()}
+ if(t.id==="settingTarget"){state.settings.defaultTarget=clamp(t.value,1,100);save();toast("Default target saved")}
+ if(t.id==="activeSemester"){state.activeSemester=t.value;page="today";render();save()}
+ if(t.dataset.plan){const p=state.plans[t.dataset.id]||(state.plans[t.dataset.id]={left:20,skip:0});p[t.dataset.plan]=Math.max(0,Number(t.value)||0);if(p.skip>p.left)p.skip=p.left;save();render()}
+ if(t.id==="restoreFile"&&t.files?.[0]){const f=t.files[0],reader=new FileReader();reader.onload=()=>{try{importBackupObject(JSON.parse(reader.result))}catch(err){toast("That file is not a valid Attendance Planner backup")}};reader.readAsText(f);t.value=""}
 });
-document.addEventListener("change",e=>{if(e.target.id==="f-sub"){filter=e.target.value;render()}});
-$("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
-render();
+$("backupTop").onclick=exportBackup;
+$("themeBtn").onclick=()=>{state.settings.theme=state.settings.theme==="dark"?"light":state.settings.theme==="light"?"system":"dark";save();render()};
+$("addFab").onclick=()=>attendanceForm();
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+async function start(){
+ await load();theme();render();
+ if("serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Service worker registration failed",e))}
+}
+start();
+})();
 </script>
 </body>
 </html>

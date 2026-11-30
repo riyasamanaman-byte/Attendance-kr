@@ -785,8 +785,7 @@ function exportCSV(){
       `"${(r.reason||"").replace(/"/g,'""')}"`
     ]);
   });
-  downloadFile("attendance-report-"+iso(new Date())+".csv",rows.map(r=>r.join(",")).join("
-"),"text/csv;charset=utf-8");
+  downloadFile("attendance-report-"+iso(new Date())+".csv",rows.map(r=>r.join(",")).join("\n"),"text/csv;charset=utf-8");
   toast("CSV report downloaded");
 }
 

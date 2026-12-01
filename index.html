@@ -408,12 +408,31 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:14px
 .plan-bar input[type=date]{width:auto;padding:7px 11px;font-size:13px}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hero{flex-wrap:wrap}
+.wheel{position:relative;width:112px;height:112px;flex:none}
+.wheel svg{transform:rotate(-90deg);display:block}
+.wheel b{position:absolute;inset:0;display:grid;place-items:center;align-content:center;font-size:21px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1;text-align:center}
+.wheel b small{display:block;font-size:10px;font-weight:600;color:var(--mute)}
+.wl{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:12.5px;font-weight:600}
+.wl i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.semb{margin-top:5px;background:var(--acc-s);color:var(--acc);border:0;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700}
+.semrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;text-align:left;width:100%;background:var(--card)}
+.semrow.on{border-color:var(--acc);background:var(--acc-s)}
+.semrow .grow{flex:1;min-width:0}
+.prog{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+.progt{font-size:11.5px;color:var(--mute);margin-top:4px;font-weight:600}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pre button{background:var(--acc-s);color:var(--acc);padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700}
+.vt{font-size:16px;font-weight:800;letter-spacing:-.01em;margin:16px 0 10px}
+.corner{display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;text-align:center;line-height:1.2}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>Attendance Planner</h1><div class="sub" id="today"></div></div>
+    <div><h1>Attendance Planner</h1><div class="sub" id="today"></div><button class="semb" id="sem-btn"></button></div>
     <div class="row">
       <button class="ibtn" id="install-btn" style="display:none" aria-label="Install app" title="Install App">📲</button>
       <button class="ibtn" id="bak" aria-label="Backup and restore" title="Backup, Export & Restore">💾</button>
@@ -529,6 +548,19 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.tt)S.tt={periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({t})),slots:{},sat:false};
 if(typeof S.tt.sat!=="boolean")S.tt.sat=false;
 if(!S.hol)S.hol={};
+const SEMF=["subjects","records","plan","tt","hol","semName","semStart","semEnd"];
+const defTT=()=>({periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({t})),slots:{},sat:false});
+function norm(o){
+  if(!o.tt||!Array.isArray(o.tt.periods)||!o.tt.periods.length)o.tt=defTT();
+  if(!o.tt.slots)o.tt.slots={};o.tt.sat=!!o.tt.sat;
+  o.hol=o.hol||{};o.plan=o.plan||{};
+  if(!Array.isArray(o.subjects))o.subjects=[];if(!Array.isArray(o.records))o.records=[];
+  o.semEnd=o.semEnd||"";o.semStart=o.semStart||"";o.semName=o.semName||"Semester 1";
+  if(!Array.isArray(o.sems)||!o.sems.length)o.sems=[{id:"s1",data:null}];
+  if(!o.cur||!o.sems.some(x=>x.id===o.cur))o.cur=o.sems[0].id;
+  return o;
+}
+S=norm(S);
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -591,10 +623,23 @@ function renderHero(){
   let p=0,a=0,od=0,low=0;
   S.subjects.forEach(s=>{const st=stats(s);p+=st.p;a+=st.a;od+=st.od;if(st.t&&st.pct<s.target)low++});
   const t=p+a,pct=t?p/t*100:0;
-  $("hero").innerHTML=`<div class="big">${t?pct.toFixed(1):"0"}%</div><div><b style="font-size:16px">Overall attendance</b><p>${t?"You attended "+p+" of "+t+" classes":(S.subjects.length?"No classes logged yet":"Add a subject to get started")}</p><div class="chips"><span class="chip">${S.subjects.length} subjects</span><span class="chip">${a} absent</span>${od?`<span class="chip">★ ${od} OD</span>`:""}${low?`<span class="chip alert" data-lowjump>⚠ ${low} below target</span>`:""}</div></div>`;
+  const pp=p-od,r=44,c=2*Math.PI*r;let off=0;
+  const seg=(n,col)=>{if(!t||!n)return"";const L=n/t*c,x=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-dasharray="${L} ${c-L}" stroke-dashoffset="${-off}"/>`;off+=L;return x};
+  const wheel=`<div class="wheel"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/>${seg(pp,"var(--ok)")}${seg(od,"var(--od)")}${seg(a,"var(--bad)")}</svg><b><span>${t?pct.toFixed(1):"0"}%<small>attended</small></span></b></div>`;
+  let semInfo=S.semName;
+  if(S.semStart||S.semEnd){const f=d=>d?new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"?";semInfo+=" · "+f(S.semStart)+" – "+f(S.semEnd);
+    if(!S.semStart&&!S.semEnd)semInfo+=" · tap to set dates";
+    if(S.semEnd){const dl=Math.ceil((new Date(S.semEnd+"T00:00")-new Date().setHours(0,0,0,0))/864e5);semInfo+=dl>=0?" · "+dl+" day"+(dl===1?"":"s")+" left":" · ended"}}
+  let prog="";
+  if(S.semStart&&S.semEnd&&S.semEnd>S.semStart){
+    const t0=new Date(S.semStart+"T00:00"),t1=new Date(S.semEnd+"T00:00"),n0=new Date().setHours(0,0,0,0);
+    const tot=Math.round((t1-t0)/864e5)+1,day=Math.round((n0-t0)/864e5)+1,left=Math.round((t1-n0)/864e5);
+    const pc=Math.max(0,Math.min(100,day/tot*100));
+    prog=`<div class="prog"><i style="width:${pc}%"></i></div><div class="progt">${day<1?"Starts in "+(1-day)+" day"+(day===0?"":"s"):left<0?"Semester ended":"Day "+day+" of "+tot+" · "+left+" day"+(left===1?"":"s")+" left"}</div>`}
+  $("hero").innerHTML=wheel+`<div class="grow" style="min-width:150px"><b style="font-size:16px">Overall attendance</b><p>${t?"You attended "+p+" of "+t+" classes":(S.subjects.length?"No classes logged yet":"Add a subject to get started")}</p><div class="wl"><span><i style="background:var(--ok)"></i>${pp} present</span>${od?`<span><i style="background:var(--od)"></i>${od} duty / OD</span>`:""}<span><i style="background:var(--bad)"></i>${a} absent</span></div>${prog}<div class="chips"><button class="chip" data-opensem>${esc(semInfo)}</button>${low?`<span class="chip alert" data-lowjump>⚠ ${low} below target</span>`:""}</div></div>`;
 }
 
-let editId=null;
+let editId=null,editRec=null;
 function openSub(id){
   editId=id||null;
   const s=S.subjects.find(x=>x.id===id)||{name:"",target:75,p0:0,a0:0,color:COLORS[0]};
@@ -623,7 +668,7 @@ function renderSubjects(){
 
 function calcRemainingFromTimetable(sid){
   if(!S.semEnd)return null;
-  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()+1);
+  const start=new Date();start.setHours(0,0,0,0);
   const end=new Date(S.semEnd+"T00:00");
   if(end<start)return 0;
   let count=0;
@@ -633,21 +678,22 @@ function calcRemainingFromTimetable(sid){
     if(g===0||g>maxDay)continue;
     if(S.hol[iso(d)])continue;
     const di=g-1;
-    S.tt.periods.forEach((_,pi)=>{if(S.tt.slots[di+"-"+pi]===sid)count++});
+    const dd=iso(d);
+    S.tt.periods.forEach((_,pi)=>{if(S.tt.slots[di+"-"+pi]!==sid)return;if(S.records.some(r=>r.sid===sid&&r.date===dd&&r.slot===pi))return;count++});
   }
   return count;
 }
 
 function renderPlanner(){
   if(!S.subjects.length)return `<div class="empty"><b>Nothing to plan</b>Add subjects first.</div>`;
-  let bar=`<div class="plan-bar"><div><b style="font-size:13.5px">Semester end date</b><div class="meta">Auto-calculates remaining classes from your timetable & holidays</div></div><div class="row" style="gap:6px"><input type="date" id="sem-end" value="${S.semEnd||""}">${S.semEnd?`<button class="btn ghost sm" id="sem-apply">Auto-fill</button><button class="x" id="sem-clear" title="Clear date">✕</button>`:""}</div></div>`;
+  let bar=`<div class="plan-bar"><div><b style="font-size:13.5px">Semester period</b><div class="meta">Set the first and last day of your semester. Remaining classes are calculated from your timetable & holidays</div></div><div class="row" style="gap:6px"><div><div class="meta" style="margin:0 0 2px">Start date</div><input type="date" id="sem-start" value="${S.semStart||""}" aria-label="Semester start date"></div><div><div class="meta" style="margin:0 0 2px">End date</div><input type="date" id="sem-end" value="${S.semEnd||""}" aria-label="Semester end date"></div>${S.semEnd?`<button class="btn ghost sm" id="sem-apply">Auto-fill</button><button class="x" id="sem-clear" title="Clear date">✕</button>`:""}</div></div>`;
   return bar+`<div class="sub" style="margin-bottom:12px">Try a what-if: enter the classes left in your term and how many you plan to skip.</div><div class="grid">`+S.subjects.map(s=>{
     const st=stats(s),pl=S.plan[s.id]||{left:20,skip:0},left=+pl.left||0,skip=Math.min(+pl.skip||0,left);
     const fp=st.p+(left-skip),ft=st.t+left,fpct=ft?fp/ft*100:0,ok=fpct>=s.target;
     let safe=0;for(let i=0;i<=left;i++){if((st.p+left-i)/(st.t+left)*100>=s.target)safe=i;else break}
     const autoLeft=calcRemainingFromTimetable(s.id);
     return `<div class="card"><div class="name">${esc(s.name)}</div><div class="meta">Now ${st.t?st.pct.toFixed(1):0}% · target ${s.target}%${autoLeft!==null?" · Timetable est: "+autoLeft:""}</div>
-    <div class="two"><div><label>Classes left</label><input type="number" min="0" value="${left}" data-plan="left" data-id="${s.id}"></div><div><label>I’ll skip</label><input type="number" min="0" value="${skip}" data-plan="skip" data-id="${s.id}"></div></div>
+    <div class="two"><div><label>Classes remaining</label><input type="number" min="0" value="${left}" data-plan="left" data-id="${s.id}"></div><div><label>Planned skips</label><input type="number" min="0" value="${skip}" data-plan="skip" data-id="${s.id}"></div></div>
     <div class="msg ${ok?"ok":"bad"}">Projected: ${fpct.toFixed(1)}% ${ok?"✓":"✕ below target"}</div>
     <div class="hint">${ft?"Max you can skip out of "+left+" and still hit "+s.target+"%: <b>"+safe+"</b>":""}</div></div>`;
   }).join("")+`</div>`;
@@ -660,12 +706,12 @@ function renderHistory(){
   const cnt={};rs.filter(r=>r.status==="a"&&r.reason).forEach(r=>{const k=r.reason.trim().toLowerCase();cnt[k]=(cnt[k]||0)+1});
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return `<div class="filters"><select id="f-sub">${opts}</select></div>`+
-  (top.length?`<div class="card" style="margin-bottom:14px"><div class="meta">Why you missed classes</div><div class="reasons">${top.map(([k,v])=>`<span>${esc(k)} ×${v}</span>`).join("")}</div></div>`:"")+
+  (top.length?`<div class="card" style="margin-bottom:14px"><div class="meta">Absence reasons</div><div class="reasons">${top.map(([k,v])=>`<span>${esc(k)} ×${v}</span>`).join("")}</div></div>`:"")+
   (rs.length?`<div class="card">`+rs.map(r=>{
     const s=S.subjects.find(x=>x.id===r.sid);
     const badge={p:"✓",a:"✕",o:"★",c:"–"}[r.status]||"•";
     const label=(r.status==="a"||r.status==="o")&&r.reason?" · "+esc(r.reason):(r.status==="o"?" · Duty/OD":(r.status==="c"?" · Cancelled":""));
-    return `<div class="log"><div class="dot ${r.status}">${badge}</div><div class="grow"><div class="name">${s?esc(s.name):"Deleted subject"}</div><div class="meta">${fmt(r.date)}${r.slot!=null?" · "+plab(r.slot):""}${label}</div></div><button class="x" data-delrec="${r.id}" aria-label="Delete entry">✕</button></div>`;
+    return `<div class="log"><div class="dot ${r.status}">${badge}</div><div class="grow"><div class="name">${s?esc(s.name):"Deleted subject"}</div><div class="meta">${fmt(r.date)}${r.slot!=null?" · "+plab(r.slot):""}${label}</div></div><button class="x" data-editrec="${r.id}" aria-label="Edit entry">✏️</button><button class="x" data-delrec="${r.id}" aria-label="Delete entry">✕</button></div>`;
   }).join("")+`</div>`:`<div class="empty"><b>No entries yet</b>Tap “Add attendance” to log your first class.</div>`);
 }
 
@@ -697,7 +743,7 @@ function renderTT(){
   const days=DN.map((n,i)=>{const d=new Date(wk);d.setDate(d.getDate()+i);return d}),td=iso(new Date());
   const f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   const np=S.tt.periods.length;
-  let h=`<div class="row" style="margin-bottom:12px"><button class="ibtn" data-wk="-1" aria-label="Previous week">‹</button><div class="grow" style="text-align:center"><b>${f(days[0])} – ${f(days[days.length-1])}</b></div><button class="ibtn" data-wk="1" aria-label="Next week">›</button></div><div class="tt"><div class="ttg" style="grid-template-columns:56px repeat(${np},minmax(92px,1fr));min-width:${56+np*98}px"><div></div>`;
+  let h=`<div class="row" style="margin-bottom:12px"><button class="ibtn" data-wk="-1" aria-label="Previous week">‹</button><div class="grow" style="text-align:center"><b>${f(days[0])} – ${f(days[days.length-1])}</b></div><button class="ibtn" data-wk="1" aria-label="Next week">›</button></div><div class="tt"><div class="ttg" style="grid-template-columns:56px repeat(${np},minmax(92px,1fr));min-width:${56+np*98}px" role="table" aria-label="Weekly timetable"><div class="corner">Day / Hour</div>`;
   S.tt.periods.forEach((p,i)=>{
     h+=ttEdit?`<button class="pl ph" data-pertime="${i}"><b>Hour ${i+1}</b><span>${esc(p.t||"set time")}</span></button>`:`<div class="pl ph"><b>Hour ${i+1}</b><span>${esc(p.t||"")}</span></div>`;
   });
@@ -721,12 +767,14 @@ function renderTT(){
 
 function render(){
   renderHero();
-  $("view").innerHTML=tab==="today"?renderToday():tab==="subjects"?renderSubjects():tab==="timetable"?renderTT():tab==="planner"?renderPlanner():renderHistory();
+  $("sem-btn").textContent="🎓 "+S.semName+" ▾";
+  const VT={today:"Today’s Classes",subjects:"Subjects",timetable:"Weekly Timetable",planner:"Semester Planner",history:"Attendance History"};
+  $("view").innerHTML=`<h2 class="vt">${VT[tab]}</h2>`+(tab==="today"?renderToday():tab==="subjects"?renderSubjects():tab==="timetable"?renderTT():tab==="planner"?renderPlanner():renderHistory());
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   $("fab").style.display=S.subjects.length?"":"none";
 }
 
-const open=id=>$(id).classList.add("open"),close=()=>document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"));
+const open=id=>$(id).classList.add("open"),close=()=>{editRec=null;document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"))};
 
 function updateChips(st){
   const list=st==="o"?OD_PRESETS:ABS_PRESETS;
@@ -741,7 +789,7 @@ function openAtt(sid,st,date,slot){
   $("a-slot").innerHTML=`<option value="">Not specified</option>`+S.tt.periods.map((p,i)=>`<option value="${i}">${plab(i)}</option>`).join("");
   date=date||iso(new Date());$("a-date").value=date;$("a-slot").value=slot==null?"":slot;
   const ex=slot==null?null:S.records.find(r=>r.sid===$("a-sub").value&&r.date===date&&r.slot===slot);
-  $("a-reason").value=ex&&(ex.status==="a"||ex.status==="o")?ex.reason:"";
+  $("a-reason").value=ex&&(ex.status==="a"||ex.status==="o")?ex.reason:"";if(!ex)editRec=editRec;
   if(ex&&!st)st=ex.status;
   setStatus(st||"p");open("m-att");
 }
@@ -773,16 +821,17 @@ function downloadFile(filename,content,mime){
 }
 
 function exportCSV(){
+  const cs=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   const rows=[["Date","Subject","Period","Status","Reason"]];
   const map={p:"Present",a:"Absent",o:"Duty/OD",c:"Cancelled"};
   S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
     const s=S.subjects.find(x=>x.id===r.sid);
     rows.push([
       r.date,
-      `"${(s?s.name:"Deleted Subject").replace(/"/g,'""')}"`,
+      cs(s?s.name:"Deleted Subject"),
       r.slot!=null?`"${plab(r.slot)}"`:"",
       map[r.status]||r.status,
-      `"${(r.reason||"").replace(/"/g,'""')}"`
+      cs(r.reason||"")
     ]);
   });
   downloadFile("attendance-report-"+iso(new Date())+".csv",rows.map(r=>r.join(",")).join("\n"),"text/csv;charset=utf-8");
@@ -808,6 +857,7 @@ document.addEventListener("click",e=>{
     cfn=()=>{pushUndo();S.subjects=S.subjects.filter(x=>x.id!==s.id);S.records=S.records.filter(r=>r.sid!==s.id);Object.keys(S.tt.slots).forEach(k=>{if(S.tt.slots[k]===s.id)delete S.tt.slots[k]});save();render();toast("Subject deleted",true)};
     open("m-c");
   }
+  else if(d.editrec){const r=S.records.find(x=>x.id===d.editrec);if(r){editRec=r.id;openAtt(r.sid,r.status,r.date,r.slot);$("a-reason").value=r.reason||""}}
   else if(d.delrec){pushUndo();S.records=S.records.filter(r=>r.id!==d.delrec);save();render();toast("Entry removed",true)}
   else if(d.s)setStatus(d.s);
   else if(d.chip){$("a-reason").value=d.chip}
@@ -833,7 +883,7 @@ document.addEventListener("click",e=>{
   else if(t.id==="b-csv"){exportCSV()}
   else if(t.id==="b-up"){$("b-file").click()}
   else if(t.id==="b-copy"){const b=$("b-data");b.select();try{navigator.clipboard.writeText(b.value).then(()=>toast("Backup copied"),()=>{document.execCommand("copy");toast("Backup copied")})}catch(x){try{document.execCommand("copy");toast("Backup copied")}catch(y){toast("Select and copy the text manually")}}}
-  else if(t.id==="b-imp"){try{const o=JSON.parse($("b-data").value);if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;pushUndo();S=Object.assign({plan:{},tt:S.tt,hol:{},semEnd:""},o);save();close();render();toast("Backup restored",true)}catch(x){toast("That backup text isn’t valid")}}
+  else if(t.id==="b-imp"){try{const o=JSON.parse($("b-data").value);if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;pushUndo();S=norm(Object.assign({},o));save();close();render();toast("Backup restored",true)}catch(x){toast("That backup text isn’t valid")}}
   else if(d.qm){
     const q=qctx;if(!q)return;
     if(d.qm==="a"){close();openAtt(q.sid,"a",q.date,q.slot)}
@@ -860,6 +910,7 @@ document.addEventListener("click",e=>{
     const sid=$("a-sub").value,date=$("a-date").value;if(!date){toast("Pick a date");return}
     const sl=$("a-slot").value;
     const rsn=(status==="a")?($("a-reason").value.trim()||"No reason given"):(status==="o"?$("a-reason").value.trim():"");
+    if(editRec){S.records=S.records.filter(x=>x.id!==editRec);editRec=null}
     addRec(sid,status,date,rsn,sl===""?null:+sl,true);
     close();toast("Attendance saved",true);
   }
@@ -891,14 +942,17 @@ document.addEventListener("change",e=>{
     save();const k=d.plan,id=d.id;render();
     const n=document.querySelector(`[data-plan="${k}"][data-id="${id}"]`);if(n)n.focus();
   }else if(t.id==="f-sub"){filter=t.value;render()}
-  else if(t.id==="sem-end"){S.semEnd=t.value;save();render()}
+  else if(t.id==="sem-start"||t.id==="sem-end"){
+    const a=t.id==="sem-start"?t.value:S.semStart,b=t.id==="sem-end"?t.value:S.semEnd;
+    if(a&&b&&b<a){toast("End date is before start date");render();return}
+    S.semStart=a;S.semEnd=b;save();render()}
   else if(t.id==="b-file"&&t.files&&t.files[0]){
     const reader=new FileReader();
     reader.onload=ev=>{
       try{
         const o=JSON.parse(ev.target.result);
         if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;
-        pushUndo();S=Object.assign({plan:{},tt:S.tt,hol:{},semEnd:""},o);
+        pushUndo();S=norm(Object.assign({},o));
         save();close();render();toast("Backup restored from file",true);
       }catch(err){toast("Invalid JSON backup file")}
     };
@@ -913,6 +967,54 @@ document.addEventListener("keydown",e=>{
   if(e.key.toLowerCase()==="n"){e.preventDefault();openAtt()}
   else if(["1","2","3","4","5"].includes(e.key)){
     tab=["today","subjects","timetable","planner","history"][+e.key-1];render();
+  }
+});
+
+/* Semesters */
+const sm=document.createElement("div");sm.className="modal";sm.id="m-sem";sm.innerHTML='<div class="sheet"></div>';document.body.appendChild(sm);
+function stash(){const d={};SEMF.forEach(k=>d[k]=S[k]);S.sems.find(x=>x.id===S.cur).data=d}
+function loadSem(id,d){S.cur=id;SEMF.forEach(k=>S[k]=d[k]);S.sems.find(x=>x.id===id).data=null;norm(S)}
+function switchSem(id){if(id===S.cur)return;pushUndo();const m=S.sems.find(x=>x.id===id);stash();loadSem(id,m.data||{});save();render()}
+function semLabel(n,a,b){const f=d=>d?new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}):"?";return a||b?f(a)+" – "+f(b):"No dates set"}
+function openSem(){
+  const rows=S.sems.map(m=>{const d=m.id===S.cur?S:(m.data||{});return `<div class="row" style="gap:6px"><button class="semrow ${m.id===S.cur?"on":""}" data-sw="${m.id}"><div class="grow"><div class="name">${esc(d.semName||"Semester")}</div><div class="meta">${semLabel(d.semStart,d.semEnd)}${m.id===S.cur?" · current":""}</div></div></button>${S.sems.length>1?`<button class="x" data-sdel="${m.id}" aria-label="Delete semester">🗑</button>`:""}</div>`}).join("");
+  sm.querySelector(".sheet").innerHTML=`<h2>Semester</h2><div class="sub">Edit the current semester's name and time period.</div>
+  <label>Name</label><input type="text" id="sm-name" maxlength="30" value="${esc(S.semName)}">
+  <div class="two"><div><label>Start date</label><input type="date" id="sm-start" value="${S.semStart}"></div><div><label>End date</label><input type="date" id="sm-end" value="${S.semEnd}"></div></div>
+  <div class="pre"><button data-pre="today">Start today</button><button data-pre="4">+4 months</button><button data-pre="5">+5 months</button><button data-pre="6">+6 months</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn" id="sm-save">Save period</button></div>
+  <label style="margin-top:18px">Your semesters (tap to switch)</label>${rows}
+  <label style="margin-top:18px">Add new semester</label>
+  <input type="text" id="nw-name" maxlength="30" placeholder="e.g. Semester ${S.sems.length+1}">
+  <div class="two"><div><label>Start date</label><input type="date" id="nw-start"></div><div><label>End date</label><input type="date" id="nw-end"></div></div>
+  <div class="acts" style="margin-top:14px"><button class="btn ghost" data-close>Close</button><button class="btn" id="nw-add">+ Add semester</button></div>`;
+  open("m-sem");
+}
+$("sem-btn").addEventListener("click",openSem);
+document.addEventListener("click",e=>{if(e.target.closest("[data-opensem]"))openSem()});
+sm.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  const v=id=>sm.querySelector("#"+id).value;
+  const bad=(a,b)=>a&&b&&b<a;
+  if(t.id==="sm-save"){
+    if(bad(v("sm-start"),v("sm-end"))){toast("End date is before start date");return}
+    pushUndo();S.semName=v("sm-name").trim()||"Semester";S.semStart=v("sm-start");S.semEnd=v("sm-end");save();render();openSem();toast("Semester updated",true);
+  }else if(t.id==="nw-add"){
+    if(bad(v("nw-start"),v("nw-end"))){toast("End date is before start date");return}
+    pushUndo();stash();const id=uid();S.sems.push({id,data:null});
+    loadSem(id,{subjects:[],records:[],plan:{},tt:defTT(),hol:{},semName:v("nw-name").trim()||"Semester "+S.sems.length,semStart:v("nw-start"),semEnd:v("nw-end")});
+    save();render();openSem();toast("Semester added. It starts empty",true);
+  }else if(t.dataset.pre){
+    const k=t.dataset.pre,st=sm.querySelector("#sm-start"),en=sm.querySelector("#sm-end");
+    if(k==="today")st.value=iso(new Date());
+    else{if(!st.value)st.value=iso(new Date());const d=new Date(st.value+"T00:00");d.setMonth(d.getMonth()+ +k);d.setDate(d.getDate()-1);en.value=iso(d)}
+  }else if(t.dataset.sw){switchSem(t.dataset.sw);openSem()}
+  else if(t.dataset.sdel){
+    if(S.sems.length<2)return;
+    const id=t.dataset.sdel;
+    if(!confirm("Delete this semester and all its attendance data?"))return;
+    if(id===S.cur){switchSem(S.sems.find(x=>x.id!==id).id)}else pushUndo();
+    S.sems=S.sems.filter(x=>x.id!==id);save();render();openSem();toast("Semester deleted",true);
   }
 });
 

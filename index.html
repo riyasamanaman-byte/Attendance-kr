@@ -1,1298 +1,1048 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="matcha" data-density="cozy">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Attendance Planner — Interactive Themes & Custom Absence Tags</title>
-  <style>
-    /* =========================================
-       1. THEME VARIABLES & DENSITY TOKENS
-       ========================================= */
-    :root {
-      /* Default: Matcha Focus */
-      --bg-page: #F4F7F4;
-      --bg-card: #FFFFFF;
-      --bg-subtle: #E8EFE8;
-      --text-main: #1E293B;
-      --text-muted: #64748B;
-      --border-color: #DCE5DC;
-      --accent: #2E7D32;
-      --glass-blur: 0px;
-      --card-padding: 1.25rem;
-      --card-gap: 1rem;
-      --radius: 1rem;
-
-      /* Semantic Status Colors */
-      --status-present: #10B981;
-      --status-present-bg: rgba(16, 185, 129, 0.14);
-      --status-absent: #EF4444;
-      --status-absent-bg: rgba(239, 68, 68, 0.14);
-      --status-duty: #F59E0B;
-      --status-duty-bg: rgba(245, 158, 11, 0.14);
-      --status-cancelled: #64748B;
-      --status-cancelled-bg: rgba(100, 116, 139, 0.14);
-    }
-
-    /* Cyber Neon */
-    [data-theme="cyber"] {
-      --bg-page: #090D16;
-      --bg-card: #131B2E;
-      --bg-subtle: #1E293B;
-      --text-main: #F8FAFC;
-      --text-muted: #94A3B8;
-      --border-color: #1E293B;
-      --accent: #06B6D4;
-    }
-
-    /* Synthwave Sunset */
-    [data-theme="synthwave"] {
-      --bg-page: #1A1025;
-      --bg-card: #261738;
-      --bg-subtle: #36214F;
-      --text-main: #FDF2F8;
-      --text-muted: #C084FC;
-      --border-color: #4C1D95;
-      --accent: #F43F5E;
-    }
-
-    /* Frosted Glass */
-    [data-theme="glass"] {
-      --bg-page: linear-gradient(135deg, #DBEAFE 0%, #F3E8FF 50%, #FCE7F3 100%);
-      --bg-card: rgba(255, 255, 255, 0.68);
-      --bg-subtle: rgba(255, 255, 255, 0.45);
-      --text-main: #0F172A;
-      --text-muted: #475569;
-      --border-color: rgba(255, 255, 255, 0.85);
-      --glass-blur: 14px;
-    }
-
-    /* Compact Density Mode */
-    [data-density="compact"] {
-      --card-padding: 0.75rem 1rem;
-      --card-gap: 0.6rem;
-    }
-
-    /* Circular View Transition Ripple */
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation: none;
-      mix-blend-mode: normal;
-    }
-
-    /* =========================================
-       2. BASE & LAYOUT STYLES
-       ========================================= */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      background: var(--bg-page);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding-bottom: 5.5rem;
-      transition: color 0.2s ease;
-    }
-
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 1.25rem 1rem;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
-      border-radius: var(--radius);
-      padding: var(--card-padding);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      background: none;
-      color: inherit;
-      font: inherit;
-    }
-
-    /* =========================================
-       3. HEADER & THEME STUDIO POPOVER
-       ========================================= */
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 1.25rem;
-      position: relative;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-
-    .brand h1 {
-      font-size: 1.25rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 0.5rem;
-      position: relative;
-    }
-
-    .icon-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      backdrop-filter: blur(var(--glass-blur));
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.75rem;
-      font-size: 0.875rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      transition: transform 0.15s ease;
-    }
-
-    .icon-btn:hover { transform: scale(1.04); }
-    .icon-btn:active { transform: scale(0.96); }
-
-    /* Theme Studio Dropdown */
-    .theme-popover {
-      position: absolute;
-      top: calc(100% + 0.5rem);
-      right: 0;
-      width: 280px;
-      z-index: 100;
-      display: none;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-      animation: popIn 0.18s ease-out;
-    }
-
-    .theme-popover.open { display: block; }
-
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.95) translateY(-6px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .studio-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin-bottom: 0.5rem;
-      display: block;
-    }
-
-    .theme-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .theme-option {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem;
-      border-radius: 0.75rem;
-      border: 1.5px solid transparent;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-align: left;
-      transition: all 0.15s ease;
-    }
-
-    .theme-option:hover { background: var(--bg-subtle); }
-    .theme-option.active {
-      border-color: var(--accent);
-      background: var(--bg-subtle);
-    }
-
-    .swatch {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      border: 1px solid rgba(128, 128, 128, 0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .swatch-inner {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .accent-row {
-      display: flex;
-      justify-content: space-between;
-      background: var(--bg-subtle);
-      padding: 0.45rem 0.6rem;
-      border-radius: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    .accent-dot {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      transition: transform 0.15s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 0.7rem;
-      font-weight: bold;
-    }
-
-    .accent-dot:hover { transform: scale(1.15); }
-    .accent-dot.active { outline: 2px solid var(--text-main); outline-offset: 2px; }
-
-    .density-toggle {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg-subtle);
-      padding: 0.25rem;
-      border-radius: 0.75rem;
-      gap: 0.25rem;
-    }
-
-    .density-btn {
-      padding: 0.4rem;
-      border-radius: 0.55rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: capitalize;
-    }
-
-    .density-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    /* =========================================
-       4. NAVIGATION TABS & PRIMARY CTA
-       ========================================= */
-    .top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-      gap: 0.75rem;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      padding: 0.65rem 1.1rem;
-      border-radius: 0.85rem;
-      font-weight: 700;
-      font-size: 0.9rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-
-    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-primary:active { transform: scale(0.97); }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0.75rem;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 1.5rem);
-      max-width: 640px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 1.25rem;
-      padding: 0.4rem;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.25rem;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-      z-index: 50;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 0.45rem 0.25rem;
-      border-radius: 0.9rem;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      transition: all 0.2s ease;
-    }
-
-    .nav-item.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
-    .nav-icon { font-size: 1.1rem; margin-bottom: 0.15rem; }
-
-    /* =========================================
-       5. SUBJECT CARDS & PROGRESS RINGS
-       ========================================= */
-    .stack {
-      display: flex;
-      flex-direction: column;
-      gap: var(--card-gap);
-    }
-
-    .subject-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .subject-info h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 0.25rem;
-    }
-
-    .subject-meta {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .bunk-hint {
-      display: inline-block;
-      margin-top: 0.4rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.2rem 0.55rem;
-      border-radius: 0.5rem;
-      background: var(--bg-subtle);
-    }
-
-    /* Animated SVG Progress Ring */
-    .ring-wrap {
-      position: relative;
-      width: 58px;
-      height: 58px;
-      flex-shrink: 0;
-    }
-
-    .ring-wrap svg {
-      transform: rotate(-90deg);
-      width: 58px;
-      height: 58px;
-    }
-
-    .ring-bg {
-      fill: none;
-      stroke: var(--bg-subtle);
-      stroke-width: 5.5;
-    }
-
-    .ring-progress {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 5.5;
-      stroke-linecap: round;
-      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
-    }
-
-    .ring-text {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.78rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* =========================================
-       6. MODALS, STATUS PILLS & CUSTOM ABSENT TAGS
-       ========================================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-      z-index: 200;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      width: 100%;
-      max-width: 440px;
-      max-height: 90vh;
-      overflow-y: auto;
-      animation: popIn 0.2s ease-out;
-    }
-
-    .modal h2 {
-      font-size: 1.15rem;
-      font-weight: 800;
-      margin-bottom: 0.25rem;
-    }
-
-    .modal p.sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-bottom: 1rem;
-    }
-
-    .form-group { margin-bottom: 0.9rem; }
-    .form-group label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
-      color: var(--text-muted);
-    }
-
-    input, select {
-      width: 100%;
-      padding: 0.6rem 0.75rem;
-      border-radius: 0.75rem;
-      border: 1px solid var(--border-color);
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      font-size: 0.9rem;
-      outline: none;
-    }
-
-    input:focus, select:focus { border-color: var(--accent); }
-
-    /* Interactive Status Pills */
-    .status-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-    }
-
-    .status-pill {
-      padding: 0.6rem;
-      border-radius: 0.75rem;
-      border: 1.5px solid var(--border-color);
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-align: center;
-      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .status-pill:active { transform: scale(0.94); }
-
-    .status-pill[data-val="Present"].selected {
-      background: var(--status-present-bg);
-      border-color: var(--status-present);
-      color: var(--status-present);
-      transform: scale(1.03);
-    }
-    .status-pill[data-val="Absent"].selected {
-      background: var(--status-absent-bg);
-      border-color: var(--status-absent);
-      color: var(--status-absent);
-      transform: scale(1.03);
-    }
-    .status-pill[data-val="Duty/OD"].selected {
-      background: var(--status-duty-bg);
-      border-color: var(--status-duty);
-      color: var(--status-duty);
-      transform: scale(1.03);
-    }
-    .status-pill[data-val="Cancelled"].selected {
-      background: var(--status-cancelled-bg);
-      border-color: var(--status-cancelled);
-      color: var(--status-cancelled);
-      transform: scale(1.03);
-    }
-
-    /* Custom Permanent Absent Presets Drawer */
-    .absent-custom-box {
-      display: none;
-      margin-top: 0.75rem;
-      padding: 0.85rem;
-      border-radius: 0.85rem;
-      background: var(--status-absent-bg);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      animation: popIn 0.18s ease-out;
-    }
-
-    .absent-custom-box.visible {
-      display: block;
-    }
-
-    .preset-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-bottom: 0.65rem;
-    }
-
-    .preset-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.35rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-color);
-      color: var(--text-main);
-      transition: all 0.15s ease;
-    }
-
-    .preset-chip:hover {
-      border-color: var(--status-absent);
-    }
-
-    .preset-chip.active {
-      background: var(--status-absent);
-      border-color: var(--status-absent);
-      color: #fff;
-    }
-
-    .preset-chip .del-chip {
-      font-size: 0.7rem;
-      opacity: 0.75;
-      padding-left: 0.15rem;
-    }
-
-    .preset-chip .del-chip:hover {
-      opacity: 1;
-    }
-
-    .add-preset-row {
-      display: flex;
-      gap: 0.4rem;
-      margin-top: 0.5rem;
-    }
-
-    .add-preset-row input {
-      padding: 0.45rem 0.65rem;
-      font-size: 0.8rem;
-      background: var(--bg-card);
-    }
-
-    .btn-small-add {
-      padding: 0.45rem 0.75rem;
-      border-radius: 0.65rem;
-      background: var(--status-absent);
-      color: #fff;
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .perm-note {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 0.4rem;
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.5rem;
-      margin-top: 1.25rem;
-    }
-
-    .btn-ghost {
-      padding: 0.6rem 1rem;
-      border-radius: 0.75rem;
-      font-weight: 600;
-      font-size: 0.88rem;
-      background: var(--bg-subtle);
-    }
-
-    /* History Badge & Permanent Lock Tag */
-    .badge-group {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .badge {
-      padding: 0.25rem 0.6rem;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-    .badge-Present { background: var(--status-present-bg); color: var(--status-present); }
-    .badge-Absent { background: var(--status-absent-bg); color: var(--status-absent); }
-    .badge-Duty\/OD { background: var(--status-duty-bg); color: var(--status-duty); }
-    .badge-Cancelled { background: var(--status-cancelled-bg); color: var(--status-cancelled); }
-
-    .lock-pill {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.2rem 0.45rem;
-      border-radius: 0.45rem;
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-    }
-
-    .view-section { display: none; }
-    .view-section.active { display: block; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b5bd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Attendance Planner</title>
+<link id="pwa-manifest" rel="manifest">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2f4fa;
+  --bg-grad:radial-gradient(circle at 12% 0%,rgba(91,91,214,.09),transparent 42%),radial-gradient(circle at 88% 12%,rgba(122,92,240,.08),transparent 42%);
+  --card:#ffffff;
+  --glass:rgba(255,255,255,.78);
+  --ink:#111629;
+  --mute:#656e8c;
+  --line:rgba(20,26,46,.08);
+  --acc:#5b5bd6;
+  --acc-2:#7a5cf0;
+  --acc-s:rgba(91,91,214,.1);
+  --ok:#129c63;
+  --ok-s:rgba(22,163,106,.12);
+  --bad:#e03e44;
+  --bad-s:rgba(229,72,77,.12);
+  --warn:#d97e00;
+  --warn-s:rgba(229,138,0,.13);
+  --od:#0ea5c6;
+  --od-s:rgba(14,165,198,.13);
+  --sh:0 4px 24px -4px rgba(20,28,64,.06),0 1px 3px rgba(20,28,64,.04);
+  --sh-float:0 16px 40px -8px rgba(20,28,64,.16),0 2px 8px rgba(20,28,64,.06);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0e1a;
+    --bg-grad:radial-gradient(circle at 15% 0%,rgba(139,139,255,.12),transparent 45%),radial-gradient(circle at 85% 15%,rgba(122,92,240,.1),transparent 45%);
+    --card:#13192b;
+    --glass:rgba(19,25,43,.76);
+    --ink:#f0f3fc;
+    --mute:#8b95b5;
+    --line:rgba(255,255,255,.08);
+    --acc:#8b8bff;
+    --acc-2:#a58bff;
+    --acc-s:rgba(139,139,255,.14);
+    --ok:#34d399;
+    --ok-s:rgba(52,211,153,.14);
+    --bad:#fb7185;
+    --bad-s:rgba(251,113,133,.14);
+    --warn:#fbbf24;
+    --warn-s:rgba(251,191,36,.14);
+    --od:#38bdf8;
+    --od-s:rgba(56,189,248,.14);
+    --sh:0 6px 28px -4px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2);
+    --sh-float:0 18px 44px -8px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a0e1a;
+  --bg-grad:radial-gradient(circle at 15% 0%,rgba(139,139,255,.12),transparent 45%),radial-gradient(circle at 85% 15%,rgba(122,92,240,.1),transparent 45%);
+  --card:#13192b;
+  --glass:rgba(19,25,43,.76);
+  --ink:#f0f3fc;
+  --mute:#8b95b5;
+  --line:rgba(255,255,255,.08);
+  --acc:#8b8bff;
+  --acc-2:#a58bff;
+  --acc-s:rgba(139,139,255,.14);
+  --ok:#34d399;
+  --ok-s:rgba(52,211,153,.14);
+  --bad:#fb7185;
+  --bad-s:rgba(251,113,133,.14);
+  --warn:#fbbf24;
+  --warn-s:rgba(251,191,36,.14);
+  --od:#38bdf8;
+  --od-s:rgba(56,189,248,.14);
+  --sh:0 6px 28px -4px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2);
+  --sh-float:0 18px 44px -8px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  background-image:var(--bg-grad);
+  background-attachment:fixed;
+  color:var(--ink);
+  font:500 14.5px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  min-height:100vh;
+  font-feature-settings:"cv02","cv03","cv04","cv11";
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 175px}
+
+/* Top Bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:21px;font-weight:800;letter-spacing:-.025em}
+.sub{color:var(--mute);font-size:13px}
+.ibtn{
+  width:40px;height:40px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--sh);display:grid;place-items:center;font-size:17px;
+  transition:transform .25s var(--spring),background .2s,border-color .2s;
+}
+.ibtn:hover{transform:translateY(-2px);border-color:var(--acc)}
+.ibtn:active{transform:scale(.91)}
+
+/* Hero Summary Card */
+.hero{
+  position:relative;overflow:hidden;
+  background:var(--card);border:1px solid var(--line);
+  border-radius:22px;padding:20px 22px;
+  display:flex;align-items:center;gap:20px;
+  box-shadow:var(--sh);
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 0% 50%,var(--acc-s),transparent 58%);
+}
+.hero > *{position:relative;z-index:1}
+.hero .big{
+  font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1;
+  background:linear-gradient(135deg,var(--acc),var(--acc-2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.hero p{color:var(--mute);font-size:13px;margin-top:4px}
+.hero .chips{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
+.hero .chip{
+  background:var(--bg);color:var(--mute);
+  border:1px solid var(--line);
+  padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;
+}
+.hero .chip.alert{background:var(--bad-s);color:var(--bad);border-color:transparent;cursor:pointer}
+
+/* Floating Glass Bottom Dock */
+.tabs{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:min(540px,calc(100% - 24px));
+  z-index:6;
+  display:flex;gap:4px;padding:6px;
+  background:var(--glass);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--line);
+  border-radius:22px;
+  box-shadow:var(--sh-float);
+}
+.tabs button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:11px;font-weight:600;padding:7px 2px;border-radius:15px;
+  color:var(--mute);
+  transition:background .25s var(--ease),color .25s var(--ease),transform .2s var(--spring);
+}
+.tabs button span{
+  font-size:18px;line-height:1.2;filter:grayscale(1);opacity:.65;
+  transition:transform .3s var(--spring),filter .25s,opacity .25s;
+}
+.tabs button:hover{color:var(--ink)}
+.tabs button:active{transform:scale(.93)}
+.tabs button.on{background:var(--acc-s);color:var(--acc);font-weight:700}
+.tabs button.on span{filter:none;opacity:1;transform:translateY(-1px) scale(1.08)}
+
+/* Floating Action Button */
+.fab{
+  position:fixed;
+  right:max(18px,calc(50% - 372px));
+  bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  padding:13px 20px;border-radius:99px;
+  background:linear-gradient(135deg,var(--acc),var(--acc-2));
+  color:#fff;font-weight:700;font-size:14px;
+  box-shadow:0 10px 26px -4px rgba(91,91,214,.5);
+  z-index:5;
+  transition:transform .28s var(--spring),box-shadow .28s var(--ease);
+}
+.fab:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 14px 32px -4px rgba(91,91,214,.6)}
+.fab:active{transform:scale(.94)}
+
+/* View Flow Animations */
+#view{margin-top:16px}
+@keyframes flowIn{
+  from{opacity:0;transform:translateY(10px) scale(.99)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+#view > *{animation:flowIn .32s var(--ease) both}
+.grid .card{animation:flowIn .36s var(--ease) both}
+.grid .card:nth-child(1){animation-delay:.02s}
+.grid .card:nth-child(2){animation-delay:.05s}
+.grid .card:nth-child(3){animation-delay:.08s}
+.grid .card:nth-child(4){animation-delay:.11s}
+.grid .card:nth-child(5){animation-delay:.14s}
+.grid .card:nth-child(6){animation-delay:.17s}
+
+/* Cards & Grid */
+.grid{display:grid;gap:13px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:20px;padding:17px;box-shadow:var(--sh);
+  transition:transform .28s var(--ease),box-shadow .28s var(--ease),border-color .28s;
+}
+.card:hover{transform:translateY(-2px);border-color:rgba(91,91,214,.25)}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.name{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.meta{font-size:12px;color:var(--mute)}
+
+/* Progress Ring & Bar with Target Tick */
+.ring{position:relative;width:62px;height:62px;flex:none}
+.ring svg{transform:rotate(-90deg);overflow:visible}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.msg{margin:11px 0;font-size:12.5px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.warn{color:var(--warn)}.msg.bad{color:var(--bad)}.msg.nil{color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:9px;position:relative;overflow:visible;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .65s var(--ease)}
+.bar u{position:absolute;top:-3px;width:2px;height:12px;background:var(--ink);opacity:.45;border-radius:2px;pointer-events:none}
+
+/* Buttons & Actions */
+.acts{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.btn{
+  padding:10px 14px;border-radius:12px;font-weight:700;
+  background:var(--acc);color:#fff;
+  transition:transform .22s var(--spring),background .2s,border-color .2s,box-shadow .2s;
+}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:scale(.94)}
+.btn.ok,.btn.bad,.btn.cn,.btn.od{background:transparent;border:1px solid var(--line)}
+.btn.ok{color:var(--ok)}.btn.bad{color:var(--bad)}.btn.cn{color:var(--acc)}.btn.od{color:var(--od)}
+.btn.ok:hover{background:var(--ok-s);border-color:var(--ok)}
+.btn.bad:hover{background:var(--bad-s);border-color:var(--bad)}
+.btn.cn:hover{background:var(--acc-s);border-color:var(--acc)}
+.btn.od:hover{background:var(--od-s);border-color:var(--od)}
+.btn.ok.sel{background:var(--ok-s);border-color:var(--ok)}
+.btn.bad.sel{background:var(--bad-s);border-color:var(--bad)}
+.btn.cn.sel{background:var(--acc-s);border-color:var(--acc)}
+.btn.od.sel{background:var(--od-s);border-color:var(--od)}
+.btn.ghost{background:var(--acc-s);color:var(--acc)}
+.btn.ghost:hover{background:rgba(91,91,214,.18)}
+.btn.dl{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.btn.dl:hover{color:var(--bad);border-color:var(--bad);background:var(--bad-s)}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:10px}
+.acts .btn{flex:1;padding:9px 6px;font-size:13px}
+
+/* Filter Pills */
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{
+  padding:6px 12px;border-radius:99px;font-size:12px;font-weight:700;
+  background:var(--card);border:1px solid var(--line);color:var(--mute);
+  transition:all .2s var(--ease);
+}
+.pill.on{background:var(--acc-s);color:var(--acc);border-color:var(--acc)}
+
+/* Logs & Today List */
+.empty{
+  text-align:center;padding:44px 20px;color:var(--mute);
+  background:var(--card);border:1px dashed var(--line);border-radius:20px;
+}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+.log{
+  display:flex;align-items:center;gap:10px;padding:12px 6px;
+  border-bottom:1px solid var(--line);
+  transition:background .2s;border-radius:12px;
+}
+.log:last-child{border:0}
+.log .btn{flex:none;padding:7px 11px;font-size:13px}
+.dot{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;flex:none;font-size:13px}
+.dot.p{background:var(--ok-s);color:var(--ok)}.dot.a{background:var(--bad-s);color:var(--bad)}.dot.c{background:var(--acc-s);color:var(--acc)}.dot.o{background:var(--od-s);color:var(--od)}
+.x{color:var(--mute);padding:6px;border-radius:9px;font-size:15px;transition:transform .2s var(--spring),color .2s,background .2s}
+.x:hover{color:var(--bad);background:var(--bad-s)}
+.x:active{transform:scale(.9)}
+
+/* Inputs & Forms */
+select,input[type=text],input[type=date],input[type=number],textarea{
+  width:100%;padding:11px 13px;border-radius:12px;
+  border:1.5px solid var(--line);background:var(--bg);
+  transition:border-color .2s,box-shadow .2s;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--acc);outline:0;
+  box-shadow:0 0 0 3px var(--acc-s);
+}
+textarea{height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{
+  padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);
+  font-weight:700;font-size:12.5px;transition:transform .2s var(--spring),background .2s,border-color .2s,color .2s;
+}
+.seg button:active{transform:scale(.95)}
+.seg button.on.p{background:var(--ok-s);border-color:var(--ok);color:var(--ok)}
+.seg button.on.a{background:var(--bad-s);border-color:var(--bad);color:var(--bad)}
+.seg button.on.o{background:var(--od-s);border-color:var(--od);color:var(--od)}
+.seg button.on.c{background:var(--acc-s);border-color:var(--acc);color:var(--acc)}
+.chipset{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chipset button{
+  padding:5px 11px;border-radius:99px;background:var(--acc-s);color:var(--acc);
+  font-size:12px;font-weight:600;transition:transform .2s var(--spring);
+}
+.chipset button:active{transform:scale(.93)}
+
+/* Modals & Sheets */
+.modal{
+  position:fixed;inset:0;
+  background:rgba(8,12,24,.48);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:none;align-items:flex-end;justify-content:center;z-index:10;padding:0;
+}
+.modal.open{display:flex;animation:fadeBg .22s ease}
+@keyframes fadeBg{from{opacity:0}}
+.sheet{
+  background:var(--card);width:100%;max-width:480px;
+  border:1px solid var(--line);
+  border-radius:24px 24px 0 0;
+  padding:22px 22px calc(26px + env(safe-area-inset-bottom,0px));
+  max-height:92vh;overflow:auto;
+  box-shadow:var(--sh-float);
+  animation:sheetUp .32s var(--ease);
+}
+@keyframes sheetUp{from{transform:translateY(36px) scale(.98);opacity:0}}
+@media(min-width:560px){
+  .modal{align-items:center;padding:16px}
+  .sheet{border-radius:24px}
+}
+.sheet h2{font-size:18px;font-weight:800;margin-bottom:2px;letter-spacing:-.02em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:flex;gap:9px;flex-wrap:wrap}
+.colors button{
+  width:30px;height:30px;border-radius:50%;border:3px solid transparent;
+  transition:transform .25s var(--spring),border-color .2s;
+}
+.colors button:hover{transform:scale(1.12)}
+.colors button.on{border-color:var(--ink);transform:scale(1.12)}
+.qgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}
+.qgrid .btn{padding:13px 8px;font-size:13.5px}
+
+/* Toast with Undo */
+.toast{
+  position:fixed;left:50%;bottom:162px;
+  transform:translateX(-50%) translateY(10px) scale(.96);
+  background:var(--ink);color:var(--bg);
+  padding:9px 16px;border-radius:99px;font-weight:700;font-size:13px;
+  display:flex;align-items:center;gap:10px;
+  opacity:0;pointer-events:none;
+  box-shadow:var(--sh-float);
+  transition:opacity .25s var(--ease),transform .3s var(--spring);
+  z-index:20;white-space:nowrap;
+}
+.toast.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
+.toast button{
+  background:var(--acc);color:#fff;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;
+}
+
+/* Filters & Reasons */
+.filters{display:flex;gap:8px;margin-bottom:10px}
+.hint{font-size:12px;color:var(--mute);margin-top:6px}
+.reasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.reasons span{background:var(--bad-s);color:var(--bad);padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700}
+
+/* Timetable Grid */
+.tt{overflow-x:auto;padding-bottom:6px}
+.ttg{display:grid;gap:5px}
+.th{text-align:center;font-weight:700;font-size:12px;padding:6px 4px;border-radius:12px}
+.th small{display:block;color:var(--mute);font-weight:600;font-size:11px;margin-top:1px}
+.th.tdy{background:var(--acc-s);color:var(--acc)}
+.pl{display:flex;flex-direction:column;justify-content:center;text-align:left;padding:0 4px}
+.ph{text-align:center;align-items:center;padding:4px 0}
+.dl{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.pl b{font-size:12px}.pl span{font-size:11px;color:var(--mute)}
+.cell{
+  min-height:68px;border-radius:12px;padding:8px 9px;
+  font-size:12px;font-weight:700;text-align:left;line-height:1.25;
+  background:color-mix(in srgb,var(--c,var(--line)) 8%,var(--card));
+  border:1px solid var(--line);
+  border-left:3.5px solid var(--c,var(--line));
+  overflow:hidden;
+  transition:transform .2s var(--spring),background .2s,border-color .2s;
+}
+.cell:hover{transform:translateY(-1px)}
+.cell:active{transform:scale(.95)}
+.cell em{font-style:normal;font-size:11px;display:block;margin-top:3px}
+.cell small{display:block;font-size:10px;font-weight:500;color:var(--mute);margin-top:1px}
+.cell.p em{color:var(--ok)}
+.cell.o em{color:var(--od)}
+.cell.a{background:var(--bad-s);border-color:var(--bad)}
+.cell.a em{color:var(--bad)}
+.cell.c{opacity:.55}.cell.c em{color:var(--acc)}
+.cell.h{opacity:.55;border-style:dashed}.cell.h em{color:var(--warn)}
+.cell.free{background:transparent;border:1.5px dashed var(--line);color:var(--mute);font-weight:600;display:grid;place-items:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}
+
+/* Planner End Date Banner */
+.plan-bar{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:12px 15px;margin-bottom:14px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:var(--sh);
+}
+.plan-bar input[type=date]{width:auto;padding:7px 11px;font-size:13px}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hero{flex-wrap:wrap}
+.wheel{position:relative;width:112px;height:112px;flex:none}
+.wheel svg{transform:rotate(-90deg);display:block}
+.wheel b{position:absolute;inset:0;display:grid;place-items:center;align-content:center;font-size:21px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1;text-align:center}
+.wheel b small{display:block;font-size:10px;font-weight:600;color:var(--mute)}
+.wl{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:12.5px;font-weight:600}
+.wl i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.semb{margin-top:5px;background:var(--acc-s);color:var(--acc);border:0;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700}
+.semrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;text-align:left;width:100%;background:var(--card)}
+.semrow.on{border-color:var(--acc);background:var(--acc-s)}
+.semrow .grow{flex:1;min-width:0}
+.prog{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+.progt{font-size:11.5px;color:var(--mute);margin-top:4px;font-weight:600}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pre button{background:var(--acc-s);color:var(--acc);padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700}
+.vt{font-size:16px;font-weight:800;letter-spacing:-.01em;margin:16px 0 10px}
+.corner{display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;text-align:center;line-height:1.2}
+</style>
 </head>
 <body>
-
-<div class="container">
-  <!-- HEADER -->
-  <header>
-    <div class="brand">
-      <span style="font-size:1.5rem;">📅</span>
-      <div>
-        <h1>Attendance Planner</h1>
-        <div id="todayDate" style="font-size:0.75rem; color:var(--text-muted); font-weight:600;"></div>
-      </div>
-    </div>
-
-    <div class="header-actions">
-      <button class="icon-btn" onclick="openModal('subjectModal')" title="New Subject">
-        <span>+ Subject</span>
-      </button>
-      <button class="icon-btn" id="themeStudioBtn" onclick="toggleThemeStudio(event)" title="Customize Theme">
-        <span>🎨</span>
-        <span>Theme</span>
-      </button>
-
-      <!-- INTERACTIVE THEME STUDIO POPOVER -->
-      <div class="card theme-popover" id="themePopover" onclick="event.stopPropagation()">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-          <strong style="font-size:0.9rem;">Theme Studio</strong>
-          <button onclick="closeThemeStudio()" style="font-size:0.85rem; color:var(--text-muted);">✕</button>
-        </div>
-
-        <span class="studio-label">Vibe Preset</span>
-        <div class="theme-grid">
-          <button class="theme-option active" data-theme-id="matcha" onclick="selectTheme('matcha', event)">
-            <span class="swatch" style="background:#F4F7F4;"><span class="swatch-inner" style="background:#2E7D32;"></span></span>
-            <span>Matcha</span>
-          </button>
-          <button class="theme-option" data-theme-id="cyber" onclick="selectTheme('cyber', event)">
-            <span class="swatch" style="background:#090D16;"><span class="swatch-inner" style="background:#06B6D4;"></span></span>
-            <span>Cyber Neon</span>
-          </button>
-          <button class="theme-option" data-theme-id="synthwave" onclick="selectTheme('synthwave', event)">
-            <span class="swatch" style="background:#1A1025;"><span class="swatch-inner" style="background:#F43F5E;"></span></span>
-            <span>Synthwave</span>
-          </button>
-          <button class="theme-option" data-theme-id="glass" onclick="selectTheme('glass', event)">
-            <span class="swatch" style="background:#DBEAFE;"><span class="swatch-inner" style="background:#2563EB;"></span></span>
-            <span>Frosted</span>
-          </button>
-        </div>
-
-        <span class="studio-label">Accent Highlight</span>
-        <div class="accent-row">
-          <button class="accent-dot active" data-accent="" style="background:var(--accent);" onclick="selectAccent('')" title="Theme Default">↺</button>
-          <button class="accent-dot" data-accent="#6366F1" style="background:#6366F1;" onclick="selectAccent('#6366F1')" title="Indigo"></button>
-          <button class="accent-dot" data-accent="#10B981" style="background:#10B981;" onclick="selectAccent('#10B981')" title="Emerald"></button>
-          <button class="accent-dot" data-accent="#F59E0B" style="background:#F59E0B;" onclick="selectAccent('#F59E0B')" title="Amber"></button>
-          <button class="accent-dot" data-accent="#F43F5E" style="background:#F43F5E;" onclick="selectAccent('#F43F5E')" title="Rose"></button>
-          <button class="accent-dot" data-accent="#06B6D4" style="background:#06B6D4;" onclick="selectAccent('#06B6D4')" title="Cyan"></button>
-        </div>
-
-        <span class="studio-label">Card Density</span>
-        <div class="density-toggle">
-          <button class="density-btn active" data-density-id="cozy" onclick="selectDensity('cozy')">Cozy</button>
-          <button class="density-btn" data-density-id="compact" onclick="selectDensity('compact')">Compact</button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- TOP ACTION BAR -->
-  <div class="top-bar">
-    <div id="overallSummary" style="font-size:0.85rem; font-weight:700; color:var(--text-muted);">
-      Overall: 80%
-    </div>
-    <button class="btn-primary" onclick="openAttendanceModal()">
-      <span>+ Add attendance</span>
-    </button>
-  </div>
-
-  <!-- TAB 1: SUBJECTS / TODAY -->
-  <section id="view-subjects" class="view-section active">
-    <div class="stack" id="subjectsList"></div>
-  </section>
-
-  <!-- TAB 2: PLANNER -->
-  <section id="view-planner" class="view-section">
-    <div class="card" style="margin-bottom:1rem;">
-      <h3 style="font-size:1rem; margin-bottom:0.35rem;">🎯 Target Attendance Planner</h3>
-      <p style="font-size:0.82rem; color:var(--text-muted);">
-        Live calculation of how many classes you can safely skip or must attend to hit your goal.
-      </p>
-    </div>
-    <div class="stack" id="plannerList"></div>
-  </section>
-
-  <!-- TAB 3: HISTORY (PERMANENT RECORDS) -->
-  <section id="view-history" class="view-section">
-    <div class="card" style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <h3 style="font-size:0.95rem;">🔒 Permanent Attendance Log</h3>
-        <p style="font-size:0.78rem; color:var(--text-muted);">Saved permanently in local storage with custom absent tags.</p>
-      </div>
-    </div>
-    <div class="stack" id="historyList"></div>
-  </section>
-
-  <!-- TAB 4: BACKUP & EXPORT -->
-  <section id="view-backup" class="view-section">
-    <div class="card stack">
-      <div>
-        <h3 style="font-size:1rem; margin-bottom:0.25rem;">💾 Backup & Restore</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted);">
-          Export your subjects, permanent attendance logs, and custom absent reasons as JSON.
-        </p>
-      </div>
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button class="btn-primary" onclick="exportJSON()">⬇ Download .JSON</button>
-        <button class="btn-ghost" onclick="resetDemo()">↺ Reset Demo Data</button>
-      </div>
-    </div>
-  </section>
-</div>
-
-<!-- BOTTOM NAVIGATION -->
-<nav class="bottom-nav">
-  <button class="nav-item active" onclick="switchTab('subjects', this)">
-    <span class="nav-icon">📚</span><span>Subjects</span>
-  </button>
-  <button class="nav-item" onclick="switchTab('planner', this)">
-    <span class="nav-icon">🎯</span><span>Planner</span>
-  </button>
-  <button class="nav-item" onclick="switchTab('history', this)">
-    <span class="nav-icon">🕘</span><span>History</span>
-  </button>
-  <button class="nav-item" onclick="switchTab('backup', this)">
-    <span class="nav-icon">💾</span><span>Backup</span>
-  </button>
-</nav>
-
-<!-- MODAL: ADD ATTENDANCE -->
-<div class="modal-backdrop" id="attendanceModal" onclick="closeModal('attendanceModal')">
-  <div class="card modal" onclick="event.stopPropagation()">
-    <h2>Add attendance</h2>
-    <p class="sub">Log a class you attended, missed, had duty leave, or was cancelled.</p>
-
-    <div class="form-group">
-      <label>Subject</label>
-      <select id="attSubject"></select>
-    </div>
-
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-      <div class="form-group">
-        <label>Date</label>
-        <input type="date" id="attDate" />
-      </div>
-      <div class="form-group">
-        <label>Hour / Period</label>
-        <input type="text" id="attHour" value="09:00 - 10:00" />
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label>Status</label>
-      <div class="status-grid">
-        <button type="button" class="status-pill selected" data-val="Present" onclick="pickStatus(this)">✓ Present</button>
-        <button type="button" class="status-pill" data-val="Absent" onclick="pickStatus(this)">✕ Absent</button>
-        <button type="button" class="status-pill" data-val="Duty/OD" onclick="pickStatus(this)">★ Duty/OD</button>
-        <button type="button" class="status-pill" data-val="Cancelled" onclick="pickStatus(this)">– Cancelled</button>
-      </div>
-
-      <!-- CUSTOM ABSENT OPTIONS DRAWER (PERMANENT) -->
-      <div class="absent-custom-box" id="absentCustomBox">
-        <label style="color:var(--status-absent); margin-bottom:0.4rem;">
-          Select or Add Custom Absent Reason (Saved Permanently)
-        </label>
-        <div class="preset-chips" id="absentPresetChips"></div>
-
-        <div class="add-preset-row">
-          <input type="text" id="newAbsentOptionInput" placeholder="New option (e.g. Hostel Leave, Late)..." />
-          <button type="button" class="btn-small-add" onclick="addCustomAbsentOption()">+ Save Option</button>
-        </div>
-        <div class="perm-note">
-          <span>🔒</span>
-          <span>Custom options and absent marks are stored permanently.</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label>Additional Note (optional)</label>
-      <input type="text" id="attReason" placeholder="Extra details..." />
-    </div>
-
-    <div class="modal-actions">
-      <button class="btn-ghost" onclick="closeModal('attendanceModal')">Cancel</button>
-      <button class="btn-primary" onclick="saveAttendance()">Save Permanent Mark</button>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Attendance Planner</h1><div class="sub" id="today"></div><button class="semb" id="sem-btn"></button></div>
+    <div class="row">
+      <button class="ibtn" id="install-btn" style="display:none" aria-label="Install app" title="Install App">📲</button>
+      <button class="ibtn" id="bak" aria-label="Backup and restore" title="Backup, Export & Restore">💾</button>
+      <button class="ibtn" id="theme" aria-label="Toggle theme" title="Toggle Theme">🌓</button>
     </div>
   </div>
-</div>
-
-<!-- MODAL: NEW SUBJECT -->
-<div class="modal-backdrop" id="subjectModal" onclick="closeModal('subjectModal')">
-  <div class="card modal" onclick="event.stopPropagation()">
-    <h2>New subject</h2>
-    <p class="sub">Add a subject you want to track.</p>
-
-    <div class="form-group">
-      <label>Subject name</label>
-      <input type="text" id="subName" placeholder="e.g. Operating Systems" />
-    </div>
-
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem;">
-      <div class="form-group">
-        <label>Required %</label>
-        <input type="number" id="subReq" value="75" />
-      </div>
-      <div class="form-group">
-        <label>Attended</label>
-        <input type="number" id="subAtt" value="0" />
-      </div>
-      <div class="form-group">
-        <label>Missed</label>
-        <input type="number" id="subMiss" value="0" />
-      </div>
-    </div>
-
-    <div class="modal-actions">
-      <button class="btn-ghost" onclick="closeModal('subjectModal')">Cancel</button>
-      <button class="btn-primary" onclick="saveSubject()">Add subject</button>
-    </div>
+  <div class="hero" id="hero"></div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="today"><span>🏠</span>Today</button>
+    <button data-t="subjects"><span>📚</span>Subjects</button>
+    <button data-t="timetable"><span>🗓️</span>Timetable</button>
+    <button data-t="planner"><span>🎯</span>Planner</button>
+    <button data-t="history"><span>🕘</span>History</button>
   </div>
+  <div id="view"></div>
 </div>
+<button class="fab" id="fab" title="Shortcut: N">+ Add attendance</button>
+
+<!-- Add/Edit Attendance Modal -->
+<div class="modal" id="m-att"><div class="sheet">
+  <h2>Add attendance</h2><div class="sub">Log a class you attended, missed, had duty leave, or was cancelled.</div>
+  <label>Subject</label><select id="a-sub"></select>
+  <label>Date</label><input type="date" id="a-date">
+  <label>Hour / period</label><select id="a-slot"></select>
+  <label>Status</label>
+  <div class="seg" id="a-seg">
+    <button class="p on" data-s="p">Present</button>
+    <button class="a" data-s="a">Absent</button>
+    <button class="o" data-s="o">Duty/OD</button>
+    <button class="c" data-s="c">Cancelled</button>
+  </div>
+  <div id="a-reasonbox" style="display:none">
+    <label id="a-reasonlbl">Reason</label>
+    <input type="text" id="a-reason" placeholder="Type your own reason" maxlength="80">
+    <div class="chipset" id="a-chips"></div>
+  </div>
+  <div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="a-save">Save</button></div>
+</div></div>
+
+<!-- Add/Edit Subject Modal -->
+<div class="modal" id="m-sub"><div class="sheet">
+  <h2 id="s-title">New subject</h2><div class="sub">Add a subject you want to track.</div>
+  <label>Subject name</label><input type="text" id="s-name" placeholder="e.g. Cognitive Psychology" maxlength="40">
+  <div class="two">
+    <div><label>Required attendance %</label><input type="number" id="s-target" value="75" min="1" max="100"></div>
+    <div><label>Already attended</label><input type="number" id="s-p" value="0" min="0"></div>
+  </div>
+  <div class="two">
+    <div><label>Already missed</label><input type="number" id="s-a" value="0" min="0"></div>
+    <div></div>
+  </div>
+  <div class="hint">Use “already attended / missed” if you are starting mid-semester.</div>
+  <label>Colour</label><div class="colors" id="s-colors"></div>
+  <div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="s-save">Add subject</button></div>
+</div></div>
+
+<!-- Backup, Export & Restore Modal -->
+<div class="modal" id="m-bak"><div class="sheet">
+  <h2>Backup, Export & Restore</h2>
+  <div class="sub">Download a backup file, export a CSV spreadsheet for Excel/Sheets, or copy raw backup data.</div>
+  <div class="acts" style="margin-top:14px">
+    <button class="btn ghost" id="b-dl">⬇ Download .JSON</button>
+    <button class="btn ghost" id="b-csv">📊 Export .CSV</button>
+  </div>
+  <div style="margin-top:10px">
+    <input type="file" id="b-file" accept=".json,application/json" style="display:none">
+    <button class="btn ghost" id="b-up" style="width:100%">⬆ Restore from .JSON file</button>
+  </div>
+  <label>Raw backup data (copy / paste)</label>
+  <textarea id="b-data" spellcheck="false"></textarea>
+  <div class="acts" style="margin-top:14px">
+    <button class="btn ghost" data-close>Close</button>
+    <button class="btn ghost" id="b-copy">Copy text</button>
+    <button class="btn" id="b-imp">Restore text</button>
+  </div>
+</div></div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal" id="m-c"><div class="sheet"><h2 id="c-t"></h2><div class="sub" id="c-s"></div><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="c-ok" style="background:var(--bad);color:#fff">Delete</button></div></div></div>
+
+<!-- Edit Hour Time Modal -->
+<div class="modal" id="m-pt"><div class="sheet"><h2>Hour time</h2><div class="sub">For example 9:00 – 10:00</div><label>Time</label><input type="text" id="pt-in" maxlength="20"><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="pt-save">Save</button></div></div></div>
+
+<!-- Quick Timetable Cell Action Modal -->
+<div class="modal" id="m-q"><div class="sheet">
+  <h2 id="q-t"></h2><div class="sub" id="q-s"></div>
+  <div class="qgrid">
+    <button class="btn ok" data-qm="p">✓ Present</button>
+    <button class="btn bad" data-qm="a">✕ Absent</button>
+    <button class="btn od" data-qm="o">★ Duty/OD</button>
+    <button class="btn cn" data-qm="c">– Cancelled</button>
+  </div>
+  <div class="acts" style="margin-top:14px">
+    <button class="btn ghost" data-qm="x">Clear mark</button>
+    <button class="btn ghost" id="q-h" data-qm="h">Mark holiday</button>
+    <button class="btn ghost" data-close>Close</button>
+  </div>
+</div></div>
+
+<!-- Assign Subject to Timetable Slot Modal -->
+<div class="modal" id="m-slot"><div class="sheet"><h2>Set class</h2><div class="sub">Choose the subject held in this hour.</div><label>Subject</label><select id="sl-sub"></select><div class="acts" style="margin-top:20px"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="sl-save">Save</button></div></div></div>
+
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo" style="display:none">Undo</button></div>
 
 <script>
-  /* =========================================
-     STATE, PERMANENT STORAGE & DEFAULT DATA
-     ========================================= */
-  const STORAGE_KEY = 'att_planner_permanent_v2';
-  const ABSENT_PRESETS_KEY = 'att_custom_absent_presets_v1';
+const KEY="attendance-planner-v1",COLORS=["#5b5bd6","#16a36a","#e5484d","#e58a00","#0ea5c6","#d6409f","#7a5cf0","#64748b"];
+const ABS_PRESETS=["Sick","Family function","Travel","Overslept","Personal work"];
+const OD_PRESETS=["College event","Sports / NSS","Workshop / Seminar","Exam duty","Medical certificate"];
 
-  const DEFAULT_ABSENT_PRESETS = [
-    '🤒 Medical / Sick',
-    '😴 Overslept',
-    '🚌 Transport / Traffic',
-    '🏠 Personal / Home',
-    '📝 Exam Prep'
-  ];
+let S={subjects:[],records:[],plan:{},semEnd:""};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S.tt)S.tt={periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({t})),slots:{},sat:false};
+if(typeof S.tt.sat!=="boolean")S.tt.sat=false;
+if(!S.hol)S.hol={};
+const SEMF=["subjects","records","plan","tt","hol","semName","semStart","semEnd"];
+const defTT=()=>({periods:["9:00","10:00","11:00","12:00","1:00","2:00"].map(t=>({t})),slots:{},sat:false});
+function norm(o){
+  if(!o.tt||!Array.isArray(o.tt.periods)||!o.tt.periods.length)o.tt=defTT();
+  if(!o.tt.slots)o.tt.slots={};o.tt.sat=!!o.tt.sat;
+  o.hol=o.hol||{};o.plan=o.plan||{};
+  if(!Array.isArray(o.subjects))o.subjects=[];if(!Array.isArray(o.records))o.records=[];
+  o.semEnd=o.semEnd||"";o.semStart=o.semStart||"";o.semName=o.semName||"Semester 1";
+  if(!Array.isArray(o.sems)||!o.sems.length)o.sems=[{id:"s1",data:null}];
+  if(!o.cur||!o.sems.some(x=>x.id===o.cur))o.cur=o.sems[0].id;
+  return o;
+}
+S=norm(S);
 
-  const DEFAULT_DATA = {
-    subjects: [
-      { id: 's1', name: 'Data Structures', req: 75, attended: 18, missed: 4 },
-      { id: 's2', name: 'Computer Networks', req: 75, attended: 14, missed: 5 },
-      { id: 's3', name: 'Linear Algebra', req: 75, attended: 20, missed: 2 }
-    ],
-    logs: [
-      {
-        id: 'l1',
-        subjectId: 's1',
-        subjectName: 'Data Structures',
-        date: '2026-12-24',
-        hour: '09:00 - 10:00',
-        status: 'Present',
-        absentTag: '',
-        reason: '',
-        permanent: true
-      },
-      {
-        id: 'l2',
-        subjectId: 's2',
-        subjectName: 'Computer Networks',
-        date: '2026-12-24',
-        hour: '10:00 - 11:00',
-        status: 'Absent',
-        absentTag: '🤒 Medical / Sick',
-        reason: 'Fever',
-        permanent: true
-      }
-    ]
-  };
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const iso=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fmt=d=>new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",weekday:"short"});
 
-  let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_DATA;
-  let customAbsentPresets = JSON.parse(localStorage.getItem(ABSENT_PRESETS_KEY)) || [...DEFAULT_ABSENT_PRESETS];
-  let selectedStatus = 'Present';
-  let selectedAbsentTag = '';
+let tab="today",status="p",color=COLORS[0],filter="all",subFilter="all",undoStack=null,toastTimer=null;
 
-  function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    localStorage.setItem(ABSENT_PRESETS_KEY, JSON.stringify(customAbsentPresets));
-    renderAll();
-  }
+function pushUndo(){
+  undoStack=JSON.stringify(S);
+}
+function doUndo(){
+  if(!undoStack)return;
+  S=JSON.parse(undoStack);
+  undoStack=null;
+  save();
+  render();
+  toast("Action undone");
+}
+$("toast-undo").addEventListener("click",doUndo);
 
-  /* =========================================
-     THEME STUDIO LOGIC + RIPPLE TRANSITION
-     ========================================= */
-  function toggleThemeStudio(e) {
-    e.stopPropagation();
-    document.getElementById('themePopover').classList.toggle('open');
-  }
+function toast(t,canUndo=false){
+  const e=$("toast");
+  $("toast-msg").textContent=t;
+  $("toast-undo").style.display=canUndo?"inline-block":"none";
+  e.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>e.classList.remove("show"),canUndo?4500:2000);
+}
 
-  function closeThemeStudio() {
-    document.getElementById('themePopover').classList.remove('open');
-  }
-
-  document.addEventListener('click', closeThemeStudio);
-
-  function applyThemePrefs(theme, accent, density) {
-    const root = document.documentElement;
-    root.setAttribute('data-theme', theme);
-    root.setAttribute('data-density', density);
-
-    if (accent) {
-      root.style.setProperty('--accent', accent);
-    } else {
-      root.style.removeProperty('--accent');
-    }
-
-    document.querySelectorAll('.theme-option').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.themeId === theme);
-    });
-    document.querySelectorAll('.accent-dot').forEach(dot => {
-      dot.classList.toggle('active', dot.dataset.accent === accent);
-    });
-    document.querySelectorAll('.density-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.densityId === density);
-    });
-
-    localStorage.setItem('att_theme_prefs', JSON.stringify({ theme, accent, density }));
-  }
-
-  function selectTheme(newTheme, e) {
-    const prefs = JSON.parse(localStorage.getItem('att_theme_prefs')) || { theme: 'matcha', accent: '', density: 'cozy' };
-
-    if (!document.startViewTransition) {
-      applyThemePrefs(newTheme, '', prefs.density);
-      return;
-    }
-
-    const x = e.clientX || window.innerWidth - 40;
-    const y = e.clientY || 30;
-    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
-    const transition = document.startViewTransition(() => {
-      applyThemePrefs(newTheme, '', prefs.density);
-    });
-
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
-        { duration: 450, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }
-      );
-    });
-  }
-
-  function selectAccent(newAccent) {
-    const prefs = JSON.parse(localStorage.getItem('att_theme_prefs')) || { theme: 'matcha', accent: '', density: 'cozy' };
-    applyThemePrefs(prefs.theme, newAccent, prefs.density);
-  }
-
-  function selectDensity(newDensity) {
-    const prefs = JSON.parse(localStorage.getItem('att_theme_prefs')) || { theme: 'matcha', accent: '', density: 'cozy' };
-    applyThemePrefs(prefs.theme, prefs.accent, newDensity);
-  }
-
-  /* =========================================
-     CUSTOM PERMANENT ABSENT OPTIONS LOGIC
-     ========================================= */
-  function renderAbsentPresets() {
-    const container = document.getElementById('absentPresetChips');
-    container.innerHTML = '';
-
-    customAbsentPresets.forEach((label, index) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'preset-chip' + (selectedAbsentTag === label ? ' active' : '');
-
-      const textSpan = document.createElement('span');
-      textSpan.textContent = label;
-      textSpan.onclick = () => {
-        selectedAbsentTag = (selectedAbsentTag === label) ? '' : label;
-        renderAbsentPresets();
-      };
-
-      const delBtn = document.createElement('span');
-      delBtn.className = 'del-chip';
-      delBtn.textContent = '✕';
-      delBtn.title = 'Remove custom option';
-      delBtn.onclick = (e) => {
-        e.stopPropagation();
-        if (selectedAbsentTag === label) selectedAbsentTag = '';
-        customAbsentPresets.splice(index, 1);
-        localStorage.setItem(ABSENT_PRESETS_KEY, JSON.stringify(customAbsentPresets));
-        renderAbsentPresets();
-      };
-
-      chip.appendChild(textSpan);
-      chip.appendChild(delBtn);
-      container.appendChild(chip);
-    });
-  }
-
-  function addCustomAbsentOption() {
-    const input = document.getElementById('newAbsentOptionInput');
-    const val = input.value.trim();
-    if (!val) return;
-
-    if (!customAbsentPresets.includes(val)) {
-      customAbsentPresets.push(val);
-      localStorage.setItem(ABSENT_PRESETS_KEY, JSON.stringify(customAbsentPresets));
-    }
-    selectedAbsentTag = val;
-    input.value = '';
-    renderAbsentPresets();
-  }
-
-  /* =========================================
-     RENDERING & ATTENDANCE CALCULATIONS
-     ========================================= */
-  function calcStats(sub) {
-    const total = sub.attended + sub.missed;
-    const pct = total === 0 ? 100 : Math.round((sub.attended / total) * 100);
-    const req = sub.req / 100;
-
-    let hint = '';
-    if (pct >= sub.req) {
-      const canSkip = Math.floor((sub.attended - req * total) / req);
-      hint = canSkip > 0 ? `Safe to skip ${canSkip} class${canSkip > 1 ? 'es' : ''}` : 'On the border — attend next';
-    } else {
-      const need = Math.ceil((req * total - sub.attended) / (1 - req));
-      hint = `Attend next ${need} class${need > 1 ? 'es' : ''} to reach ${sub.req}%`;
-    }
-    return { total, pct, hint };
-  }
-
-  function renderAll() {
-    const list = document.getElementById('subjectsList');
-    const planner = document.getElementById('plannerList');
-    const history = document.getElementById('historyList');
-    const select = document.getElementById('attSubject');
-
-    list.innerHTML = '';
-    planner.innerHTML = '';
-    select.innerHTML = '';
-
-    let totalAtt = 0;
-    let totalAll = 0;
-    const circumference = 2 * Math.PI * 23; // r = 23
-
-    state.subjects.forEach(sub => {
-      const { total, pct, hint } = calcStats(sub);
-      totalAtt += sub.attended;
-      totalAll += total;
-
-      const offset = circumference - (pct / 100) * circumference;
-      const ringColor = pct < sub.req ? '#EF4444' : pct < sub.req + 5 ? '#F59E0B' : 'var(--accent)';
-
-      // Subject Card
-      list.innerHTML += `
-        <div class="card subject-card">
-          <div class="subject-info">
-            <h3>${sub.name}</h3>
-            <div class="subject-meta">Attended ${sub.attended} / ${total} classes (Goal: ${sub.req}%)</div>
-            <span class="bunk-hint" style="color:${ringColor}">${hint}</span>
-          </div>
-          <div class="ring-wrap">
-            <svg viewBox="0 0 58 58">
-              <circle class="ring-bg" cx="29" cy="29" r="23"></circle>
-              <circle class="ring-progress" cx="29" cy="29" r="23"
-                style="stroke:${ringColor}; stroke-dasharray:${circumference}; stroke-dashoffset:${offset}">
-              </circle>
-            </svg>
-            <div class="ring-text">${pct}%</div>
-          </div>
-        </div>
-      `;
-
-      // Planner Row
-      planner.innerHTML += `
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong style="font-size:0.95rem;">${sub.name}</strong>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">${hint}</div>
-          </div>
-          <span style="font-weight:800; font-size:1rem; color:${ringColor};">${pct}%</span>
-        </div>
-      `;
-
-      // Select Option
-      select.innerHTML += `<option value="${sub.id}">${sub.name}</option>`;
-    });
-
-    const overallPct = totalAll === 0 ? 100 : Math.round((totalAtt / totalAll) * 100);
-    document.getElementById('overallSummary').textContent = `Overall: ${overallPct}% (${totalAtt}/${totalAll})`;
-
-    // Render Permanent History (No delete buttons — permanent record)
-    history.innerHTML = state.logs.length === 0
-      ? `<div class="card" style="text-align:center; color:var(--text-muted);">No attendance logged yet.</div>`
-      : state.logs.map(log => {
-          const tagHtml = log.absentTag
-            ? `<span class="badge badge-Absent">${log.absentTag}</span>`
-            : '';
-          const noteHtml = log.reason ? ` • ${log.reason}` : '';
-
-          return `
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
-              <div>
-                <strong style="font-size:0.95rem;">${log.subjectName}</strong>
-                <div style="font-size:0.78rem; color:var(--text-muted); margin-top:0.15rem;">
-                  ${log.date} • ${log.hour}${noteHtml}
-                </div>
-              </div>
-              <div class="badge-group">
-                ${tagHtml}
-                <span class="badge badge-${log.status}">${log.status}</span>
-                <span class="lock-pill" title="Permanent Record">🔒 Locked</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-  }
-
-  /* =========================================
-     ACTIONS & MODALS
-     ========================================= */
-  function switchTab(tab, el) {
-    document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-    document.getElementById(`view-${tab}`).classList.add('active');
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    el.classList.add('active');
-  }
-
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-  function openAttendanceModal() {
-    document.getElementById('attDate').valueAsDate = new Date();
-    selectedAbsentTag = '';
-    renderAbsentPresets();
-    openModal('attendanceModal');
-  }
-
-  function pickStatus(btn) {
-    document.querySelectorAll('.status-pill').forEach(p => p.classList.remove('selected'));
-    btn.classList.add('selected');
-    selectedStatus = btn.dataset.val;
-
-    const customBox = document.getElementById('absentCustomBox');
-    if (selectedStatus === 'Absent') {
-      customBox.classList.add('visible');
-      renderAbsentPresets();
-    } else {
-      customBox.classList.remove('visible');
-      selectedAbsentTag = '';
-    }
-  }
-
-  function saveAttendance() {
-    const subId = document.getElementById('attSubject').value;
-    const sub = state.subjects.find(s => s.id === subId);
-    if (!sub) return;
-
-    if (selectedStatus === 'Present' || selectedStatus === 'Duty/OD') sub.attended += 1;
-    if (selectedStatus === 'Absent') sub.missed += 1;
-
-    state.logs.unshift({
-      id: 'l' + Date.now(),
-      subjectId: sub.id,
-      subjectName: sub.name,
-      date: document.getElementById('attDate').value,
-      hour: document.getElementById('attHour').value,
-      status: selectedStatus,
-      absentTag: selectedStatus === 'Absent' ? selectedAbsentTag : '',
-      reason: document.getElementById('attReason').value.trim(),
-      permanent: true
-    });
-
-    document.getElementById('attReason').value = '';
-    selectedAbsentTag = '';
-    closeModal('attendanceModal');
-    persist();
-  }
-
-  function saveSubject() {
-    const name = document.getElementById('subName').value.trim();
-    if (!name) return;
-
-    state.subjects.push({
-      id: 's' + Date.now(),
-      name,
-      req: Number(document.getElementById('subReq').value) || 75,
-      attended: Number(document.getElementById('subAtt').value) || 0,
-      missed: Number(document.getElementById('subMiss').value) || 0
-    });
-
-    document.getElementById('subName').value = '';
-    closeModal('subjectModal');
-    persist();
-  }
-
-  function exportJSON() {
-    const exportPayload = {
-      attendanceData: state,
-      customAbsentOptions: customAbsentPresets
-    };
-    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'attendance-permanent-backup.json';
-    a.click();
-  }
-
-  function resetDemo() {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(ABSENT_PRESETS_KEY);
-    state = JSON.parse(JSON.stringify(DEFAULT_DATA));
-    customAbsentPresets = [...DEFAULT_ABSENT_PRESETS];
-    persist();
-  }
-
-  // Init
-  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US', {
-    weekday: 'long', month: 'short', day: 'numeric'
+/* Stats: 'p' (Present) and 'o' (Duty/OD) count as attended; 'a' counts as missed; 'c' is ignored */
+function stats(s){
+  let p=+s.p0||0,a=+s.a0||0,od=0;
+  S.records.forEach(r=>{
+    if(r.sid!==s.id)return;
+    if(r.status==="p")p++;
+    else if(r.status==="o"){p++;od++;}
+    else if(r.status==="a")a++;
   });
-  const savedPrefs = JSON.parse(localStorage.getItem('att_theme_prefs')) || { theme: 'matcha', accent: '', density: 'cozy' };
-  applyThemePrefs(savedPrefs.theme, savedPrefs.accent, savedPrefs.density);
-  renderAll();
+  const t=p+a,pct=t?p/t*100:0,T=s.target/100;
+  let canSkip=0,need=0;
+  if(pct>=s.target||!t){canSkip=T>0?Math.max(0,Math.floor(p/T-t)):0;if(!t)canSkip=0}
+  else need=T<1?Math.ceil((T*t-p)/(1-T)):Infinity;
+  return{p,a,od,t,pct,canSkip,need};
+}
+
+function advice(s,st){
+  if(!st.t)return["nil","No classes logged yet"];
+  if(st.pct>=s.target)return st.canSkip>0?["ok","You can skip "+st.canSkip+" more class"+(st.canSkip>1?"es":"")+" safely"]:["warn","On the edge. Don’t miss the next class"];
+  return["bad",st.need===Infinity?"Target can’t be reached":"Attend next "+st.need+" class"+(st.need>1?"es":"")+" in a row to reach "+s.target+"%"];
+}
+
+function ringSVG(pct,col){
+  const r=26,c=2*Math.PI*r;
+  return `<svg width="62" height="62"><circle cx="31" cy="31" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="31" cy="31" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.min(pct,100)/100)}" style="transition:stroke-dashoffset .6s"/></svg><b>${Math.round(pct)}%</b>`;
+}
+
+function renderHero(){
+  let p=0,a=0,od=0,low=0;
+  S.subjects.forEach(s=>{const st=stats(s);p+=st.p;a+=st.a;od+=st.od;if(st.t&&st.pct<s.target)low++});
+  const t=p+a,pct=t?p/t*100:0;
+  const pp=p-od,r=44,c=2*Math.PI*r;let off=0;
+  const seg=(n,col)=>{if(!t||!n)return"";const L=n/t*c,x=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-dasharray="${L} ${c-L}" stroke-dashoffset="${-off}"/>`;off+=L;return x};
+  const wheel=`<div class="wheel"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/>${seg(pp,"var(--ok)")}${seg(od,"var(--od)")}${seg(a,"var(--bad)")}</svg><b><span>${t?pct.toFixed(1):"0"}%<small>attended</small></span></b></div>`;
+  let semInfo=S.semName;
+  if(S.semStart||S.semEnd){const f=d=>d?new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"}):"?";semInfo+=" · "+f(S.semStart)+" – "+f(S.semEnd);
+    if(!S.semStart&&!S.semEnd)semInfo+=" · tap to set dates";
+    if(S.semEnd){const dl=Math.ceil((new Date(S.semEnd+"T00:00")-new Date().setHours(0,0,0,0))/864e5);semInfo+=dl>=0?" · "+dl+" day"+(dl===1?"":"s")+" left":" · ended"}}
+  let prog="";
+  if(S.semStart&&S.semEnd&&S.semEnd>S.semStart){
+    const t0=new Date(S.semStart+"T00:00"),t1=new Date(S.semEnd+"T00:00"),n0=new Date().setHours(0,0,0,0);
+    const tot=Math.round((t1-t0)/864e5)+1,day=Math.round((n0-t0)/864e5)+1,left=Math.round((t1-n0)/864e5);
+    const pc=Math.max(0,Math.min(100,day/tot*100));
+    prog=`<div class="prog"><i style="width:${pc}%"></i></div><div class="progt">${day<1?"Starts in "+(1-day)+" day"+(day===0?"":"s"):left<0?"Semester ended":"Day "+day+" of "+tot+" · "+left+" day"+(left===1?"":"s")+" left"}</div>`}
+  $("hero").innerHTML=wheel+`<div class="grow" style="min-width:150px"><b style="font-size:16px">Overall attendance</b><p>${t?"You attended "+p+" of "+t+" classes":(S.subjects.length?"No classes logged yet":"Add a subject to get started")}</p><div class="wl"><span><i style="background:var(--ok)"></i>${pp} present</span>${od?`<span><i style="background:var(--od)"></i>${od} duty / OD</span>`:""}<span><i style="background:var(--bad)"></i>${a} absent</span></div>${prog}<div class="chips"><button class="chip" data-opensem>${esc(semInfo)}</button>${low?`<span class="chip alert" data-lowjump>⚠ ${low} below target</span>`:""}</div></div>`;
+}
+
+let editId=null,editRec=null;
+function openSub(id){
+  editId=id||null;
+  const s=S.subjects.find(x=>x.id===id)||{name:"",target:75,p0:0,a0:0,color:COLORS[0]};
+  $("s-title").textContent=id?"Edit subject":"New subject";
+  $("s-save").textContent=id?"Save changes":"Add subject";
+  $("s-name").value=s.name;$("s-target").value=s.target;$("s-p").value=s.p0||0;$("s-a").value=s.a0||0;
+  color=s.color;
+  document.querySelectorAll("#s-colors button").forEach(b=>b.classList.toggle("on",b.dataset.color===color));
+  open("m-sub");$("s-name").focus();
+}
+
+function renderSubjects(){
+  if(!S.subjects.length)return `<div class="empty"><b>No subjects yet</b>Add your first subject, then log classes as you go.<div style="margin-top:16px"><button class="btn" data-addsub>Add subject</button></div></div>`;
+  const lowCount=S.subjects.filter(s=>{const st=stats(s);return st.t&&st.pct<s.target}).length;
+  const list=subFilter==="low"?S.subjects.filter(s=>{const st=stats(s);return st.t&&st.pct<s.target}):S.subjects;
+  let pills=`<div class="pills"><button class="pill ${subFilter==="all"?"on":""}" data-subf="all">All (${S.subjects.length})</button><button class="pill ${subFilter==="low"?"on":""}" data-subf="low">⚠ Needs attention (${lowCount})</button></div>`;
+  if(!list.length)return pills+`<div class="empty"><b>All subjects are on track!</b>Every tracked subject meets its target attendance.</div>`;
+  return pills+`<div class="grid">`+list.map(s=>{
+    const st=stats(s),[k,m]=advice(s,st),col=st.t?(st.pct>=s.target?s.color:"var(--bad)"):s.color;
+    return `<div class="card"><div class="row"><div class="ring">${ringSVG(st.pct,col)}</div><div class="grow"><div class="name">${esc(s.name)}</div><div class="meta">${st.p} present${st.od?" ("+st.od+" OD)":""} · ${st.a} absent · target ${s.target}%</div></div><button class="x" data-editsub="${s.id}" aria-label="Edit subject">✏️</button></div>
+    <div class="bar"><i style="width:${Math.min(st.pct,100)}%;background:${col}"></i><u style="left:${s.target}%" title="Target: ${s.target}%"></u></div>
+    <div class="msg ${k}">${m}</div>
+    <div class="acts"><button class="btn ok" data-quick="p" data-id="${s.id}">✓ Present</button><button class="btn bad" data-quick="a" data-id="${s.id}">✕ Absent</button><button class="btn dl" data-delsub="${s.id}">🗑 Delete</button></div></div>`;
+  }).join("")+`</div><div style="margin-top:14px"><button class="btn ghost" data-addsub>+ Add subject</button></div>`;
+}
+
+function calcRemainingFromTimetable(sid){
+  if(!S.semEnd)return null;
+  const start=new Date();start.setHours(0,0,0,0);
+  const end=new Date(S.semEnd+"T00:00");
+  if(end<start)return 0;
+  let count=0;
+  const maxDay=S.tt.sat?6:5;
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const g=d.getDay();
+    if(g===0||g>maxDay)continue;
+    if(S.hol[iso(d)])continue;
+    const di=g-1;
+    const dd=iso(d);
+    S.tt.periods.forEach((_,pi)=>{if(S.tt.slots[di+"-"+pi]!==sid)return;if(S.records.some(r=>r.sid===sid&&r.date===dd&&r.slot===pi))return;count++});
+  }
+  return count;
+}
+
+function renderPlanner(){
+  if(!S.subjects.length)return `<div class="empty"><b>Nothing to plan</b>Add subjects first.</div>`;
+  let bar=`<div class="plan-bar"><div><b style="font-size:13.5px">Semester period</b><div class="meta">Set the first and last day of your semester. Remaining classes are calculated from your timetable & holidays</div></div><div class="row" style="gap:6px"><div><div class="meta" style="margin:0 0 2px">Start date</div><input type="date" id="sem-start" value="${S.semStart||""}" aria-label="Semester start date"></div><div><div class="meta" style="margin:0 0 2px">End date</div><input type="date" id="sem-end" value="${S.semEnd||""}" aria-label="Semester end date"></div>${S.semEnd?`<button class="btn ghost sm" id="sem-apply">Auto-fill</button><button class="x" id="sem-clear" title="Clear date">✕</button>`:""}</div></div>`;
+  return bar+`<div class="sub" style="margin-bottom:12px">Try a what-if: enter the classes left in your term and how many you plan to skip.</div><div class="grid">`+S.subjects.map(s=>{
+    const st=stats(s),pl=S.plan[s.id]||{left:20,skip:0},left=+pl.left||0,skip=Math.min(+pl.skip||0,left);
+    const fp=st.p+(left-skip),ft=st.t+left,fpct=ft?fp/ft*100:0,ok=fpct>=s.target;
+    let safe=0;for(let i=0;i<=left;i++){if((st.p+left-i)/(st.t+left)*100>=s.target)safe=i;else break}
+    const autoLeft=calcRemainingFromTimetable(s.id);
+    return `<div class="card"><div class="name">${esc(s.name)}</div><div class="meta">Now ${st.t?st.pct.toFixed(1):0}% · target ${s.target}%${autoLeft!==null?" · Timetable est: "+autoLeft:""}</div>
+    <div class="two"><div><label>Classes remaining</label><input type="number" min="0" value="${left}" data-plan="left" data-id="${s.id}"></div><div><label>Planned skips</label><input type="number" min="0" value="${skip}" data-plan="skip" data-id="${s.id}"></div></div>
+    <div class="msg ${ok?"ok":"bad"}">Projected: ${fpct.toFixed(1)}% ${ok?"✓":"✕ below target"}</div>
+    <div class="hint">${ft?"Max you can skip out of "+left+" and still hit "+s.target+"%: <b>"+safe+"</b>":""}</div></div>`;
+  }).join("")+`</div>`;
+}
+
+function renderHistory(){
+  let rs=S.records.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.ts-a.ts);
+  const opts=`<option value="all">All subjects</option>`+S.subjects.map(s=>`<option value="${s.id}" ${filter===s.id?"selected":""}>${esc(s.name)}</option>`).join("");
+  if(filter!=="all")rs=rs.filter(r=>r.sid===filter);
+  const cnt={};rs.filter(r=>r.status==="a"&&r.reason).forEach(r=>{const k=r.reason.trim().toLowerCase();cnt[k]=(cnt[k]||0)+1});
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  return `<div class="filters"><select id="f-sub">${opts}</select></div>`+
+  (top.length?`<div class="card" style="margin-bottom:14px"><div class="meta">Absence reasons</div><div class="reasons">${top.map(([k,v])=>`<span>${esc(k)} ×${v}</span>`).join("")}</div></div>`:"")+
+  (rs.length?`<div class="card">`+rs.map(r=>{
+    const s=S.subjects.find(x=>x.id===r.sid);
+    const badge={p:"✓",a:"✕",o:"★",c:"–"}[r.status]||"•";
+    const label=(r.status==="a"||r.status==="o")&&r.reason?" · "+esc(r.reason):(r.status==="o"?" · Duty/OD":(r.status==="c"?" · Cancelled":""));
+    return `<div class="log"><div class="dot ${r.status}">${badge}</div><div class="grow"><div class="name">${s?esc(s.name):"Deleted subject"}</div><div class="meta">${fmt(r.date)}${r.slot!=null?" · "+plab(r.slot):""}${label}</div></div><button class="x" data-editrec="${r.id}" aria-label="Edit entry">✏️</button><button class="x" data-delrec="${r.id}" aria-label="Delete entry">✕</button></div>`;
+  }).join("")+`</div>`:`<div class="empty"><b>No entries yet</b>Tap “Add attendance” to log your first class.</div>`);
+}
+
+const ALL_DN=["Mon","Tue","Wed","Thu","Fri","Sat"];
+function getDays(){return S.tt.sat?ALL_DN:ALL_DN.slice(0,5)}
+function mon(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+let wk=mon(new Date()),ttEdit=false,slotKey="",qctx=null,perIdx=0,cfn=null;
+function plab(i){const p=S.tt.periods[i];return "Hour "+(+i+1)+(p&&p.t?" ("+p.t+")":"")}
+
+function renderToday(){
+  if(!S.subjects.length)return renderSubjects();
+  const now=new Date(),g=now.getDay(),ds=iso(now),maxDay=S.tt.sat?6:5;
+  if(g===0||g>maxDay)return `<div class="empty"><b>No classes today</b>Enjoy your day off.</div>`;
+  if(S.hol[ds])return `<div class="empty"><b>Holiday today</b>No classes are counted today.<div style="margin-top:16px"><button class="btn ghost" data-hol="rm" data-date="${ds}">Remove holiday</button></div></div>`;
+  const items=S.tt.periods.map((p,i)=>({i,s:S.subjects.find(x=>x.id===S.tt.slots[(g-1)+"-"+i])})).filter(x=>x.s);
+  if(!items.length)return `<div class="empty"><b>No classes scheduled today</b>Set up your timetable and today’s classes will appear here.<div style="margin-top:16px"><button class="btn" data-t="timetable">Open timetable</button></div></div>`;
+  const find=(s,i)=>S.records.find(r=>r.sid===s.id&&r.date===ds&&r.slot===i);
+  const done=items.filter(x=>find(x.s,x.i)).length;
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="sub"><b>Today’s classes</b> · ${done} of ${items.length} marked</div>${done<items.length?`<button class="btn ghost sm" id="mark-all-today">✓ Mark all present</button>`:""}</div><div class="card">`+items.map(({i,s})=>{
+    const r=find(s,i),st=r?r.status:"",a=`data-id="${s.id}" data-per="${i}"`;
+    const stText=st?" · "+{p:"Present",a:"Absent"+(r.reason?" – "+esc(r.reason):""),o:"Duty/OD"+(r.reason?" – "+esc(r.reason):""),c:"Cancelled"}[st]:"";
+    return `<div class="log"><div class="dot" style="background:color-mix(in srgb,${s.color} 18%,var(--card));color:${s.color}">${i+1}</div><div class="grow"><div class="name">${esc(s.name)}</div><div class="meta">${esc(S.tt.periods[i].t||"Hour "+(i+1))}${stText}</div></div><button class="btn ok ${st==="p"?"sel":""}" data-tq="p" ${a} title="Present">✓</button><button class="btn bad ${st==="a"?"sel":""}" data-tq="a" ${a} title="Absent">✕</button><button class="btn od ${st==="o"?"sel":""}" data-tq="o" ${a} title="Duty / OD">★</button><button class="btn cn ${st==="c"?"sel":""}" data-tq="c" ${a} title="Cancelled">–</button></div>`;
+  }).join("")+`</div><div class="hint" style="margin-top:10px">✓ present · ✕ absent · ★ duty/OD · – cancelled</div><div style="margin-top:12px"><button class="btn ghost" data-hol="add" data-date="${ds}">Mark today as holiday</button></div>`;
+}
+
+function renderTT(){
+  if(!S.subjects.length)return `<div class="empty"><b>Add subjects first</b>Then build your weekly timetable.</div>`;
+  const DN=getDays();
+  const days=DN.map((n,i)=>{const d=new Date(wk);d.setDate(d.getDate()+i);return d}),td=iso(new Date());
+  const f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const np=S.tt.periods.length;
+  let h=`<div class="row" style="margin-bottom:12px"><button class="ibtn" data-wk="-1" aria-label="Previous week">‹</button><div class="grow" style="text-align:center"><b>${f(days[0])} – ${f(days[days.length-1])}</b></div><button class="ibtn" data-wk="1" aria-label="Next week">›</button></div><div class="tt"><div class="ttg" style="grid-template-columns:56px repeat(${np},minmax(92px,1fr));min-width:${56+np*98}px" role="table" aria-label="Weekly timetable"><div class="corner">Day / Hour</div>`;
+  S.tt.periods.forEach((p,i)=>{
+    h+=ttEdit?`<button class="pl ph" data-pertime="${i}"><b>Hour ${i+1}</b><span>${esc(p.t||"set time")}</span></button>`:`<div class="pl ph"><b>Hour ${i+1}</b><span>${esc(p.t||"")}</span></div>`;
+  });
+  days.forEach((d,di)=>{
+    h+=`<div class="th dl ${iso(d)===td?"tdy":""}">${DN[di]}<small>${d.getDate()}${S.hol[iso(d)]?" 🏖":""}</small></div>`;
+    S.tt.periods.forEach((p,i)=>{
+      const sid=S.tt.slots[di+"-"+i],s=S.subjects.find(x=>x.id===sid);
+      if(!s){h+=ttEdit?`<button class="cell free" data-cell="1" data-day="${di}" data-per="${i}">+</button>`:`<div class="cell free">–</div>`;return}
+      const hol=S.hol[iso(d)],r=hol?null:S.records.find(x=>x.sid===sid&&x.date===iso(d)&&x.slot===i),st=hol?"h":(r?r.status:"");
+      h+=`<button class="cell ${st}" style="--c:${s.color}" data-cell="1" data-day="${di}" data-per="${i}"><span>${esc(s.name)}</span>${st?`<em>${{p:"✓ Present",a:"✕ Absent",o:"★ Duty/OD",c:"Cancelled",h:"Holiday"}[st]}</em>`:""}${(st==="a"||st==="o")&&r.reason?`<small>${esc(r.reason)}</small>`:""}</button>`;
+    });
+  });
+  h+=`</div></div><div class="acts"><button class="btn ghost" data-ttedit>${ttEdit?"Done editing":"Edit timetable"}</button>${ttEdit?`<button class="btn ghost" data-addper>+ Hour</button><button class="btn ghost" data-delper>– Hour</button><button class="btn ghost" data-togglesat>${S.tt.sat?"Hide Sat":"Include Sat"}</button>`:""}</div>`;
+  h+=`<div class="hint" style="margin-top:10px">${ttEdit?"Tap a slot to choose its subject, tap an hour to set time, or toggle Saturday classes.":"Tap a class to mark it present, absent, duty/OD, or cancelled for that day."}</div>`;
+  const c={};S.records.forEach(r=>{if(r.status==="a"&&typeof r.slot==="number"){const g=new Date(r.date+"T00:00").getDay();if(g===0||g>DN.length)return;const k=(g-1)+"-"+r.slot;c[k]=(c[k]||0)+1}});
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  if(top){const [di,pi]=top[0].split("-");h+=`<div class="msg bad" style="margin-top:12px">You miss most at ${DN[di]}, ${plab(+pi)} (${top[1]}×)</div>`}
+  h+=`<div class="legend"><span>✓ Present</span><span style="color:var(--od)">★ Duty/OD</span><span style="color:var(--bad)">✕ Absent</span><span>Cancelled (faded)</span></div>`;
+  return h;
+}
+
+function render(){
+  renderHero();
+  $("sem-btn").textContent="🎓 "+S.semName+" ▾";
+  const VT={today:"Today’s Classes",subjects:"Subjects",timetable:"Weekly Timetable",planner:"Semester Planner",history:"Attendance History"};
+  $("view").innerHTML=`<h2 class="vt">${VT[tab]}</h2>`+(tab==="today"?renderToday():tab==="subjects"?renderSubjects():tab==="timetable"?renderTT():tab==="planner"?renderPlanner():renderHistory());
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  $("fab").style.display=S.subjects.length?"":"none";
+}
+
+const open=id=>$(id).classList.add("open"),close=()=>{editRec=null;document.querySelectorAll(".modal").forEach(m=>m.classList.remove("open"))};
+
+function updateChips(st){
+  const list=st==="o"?OD_PRESETS:ABS_PRESETS;
+  $("a-chips").innerHTML=list.map(p=>`<button type="button" data-chip="${p}">${p}</button>`).join("");
+  $("a-reasonlbl").textContent=st==="o"?"Duty / OD activity (optional)":"Reason for absence";
+}
+
+function openAtt(sid,st,date,slot){
+  if(!S.subjects.length){openSub();return}
+  $("a-sub").innerHTML=S.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  if(sid)$("a-sub").value=sid;
+  $("a-slot").innerHTML=`<option value="">Not specified</option>`+S.tt.periods.map((p,i)=>`<option value="${i}">${plab(i)}</option>`).join("");
+  date=date||iso(new Date());$("a-date").value=date;$("a-slot").value=slot==null?"":slot;
+  const ex=slot==null?null:S.records.find(r=>r.sid===$("a-sub").value&&r.date===date&&r.slot===slot);
+  $("a-reason").value=ex&&(ex.status==="a"||ex.status==="o")?ex.reason:"";if(!ex)editRec=editRec;
+  if(ex&&!st)st=ex.status;
+  setStatus(st||"p");open("m-att");
+}
+
+function setStatus(s){
+  status=s;
+  document.querySelectorAll("#a-seg button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
+  const showBox=(s==="a"||s==="o");
+  $("a-reasonbox").style.display=showBox?"block":"none";
+  if(showBox)updateChips(s);
+}
+
+function addRec(sid,st,date,reason,slot,withUndo=false){
+  if(withUndo)pushUndo();
+  slot=slot==null?null:slot;
+  if(slot!==null)S.records=S.records.filter(r=>!(r.sid===sid&&r.date===date&&r.slot===slot));
+  S.records.push({id:uid(),sid,status:st,date,reason:reason||"",slot,ts:Date.now()});
+  save();render();
+}
+
+$("s-colors").innerHTML=COLORS.map((c,i)=>`<button type="button" style="background:${c}" class="${i?"":"on"}" data-color="${c}" aria-label="Colour ${i+1}"></button>`).join("");
+
+function downloadFile(filename,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function exportCSV(){
+  const cs=v=>{v=String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[["Date","Subject","Period","Status","Reason"]];
+  const map={p:"Present",a:"Absent",o:"Duty/OD",c:"Cancelled"};
+  S.records.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
+    const s=S.subjects.find(x=>x.id===r.sid);
+    rows.push([
+      r.date,
+      cs(s?s.name:"Deleted Subject"),
+      r.slot!=null?`"${plab(r.slot)}"`:"",
+      map[r.status]||r.status,
+      cs(r.reason||"")
+    ]);
+  });
+  downloadFile("attendance-report-"+iso(new Date())+".csv",rows.map(r=>r.join(",")).join("\n"),"text/csv;charset=utf-8");
+  toast("CSV report downloaded");
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,.modal,.chip.alert");if(!t)return;
+  if(t.classList.contains("modal")&&e.target===t){close();return}
+  const d=t.dataset;
+  if(d.t){tab=d.t;render()}
+  else if(d.lowjump!==undefined){tab="subjects";subFilter="low";render()}
+  else if(d.subf){subFilter=d.subf;render()}
+  else if(d.close!==undefined)close();
+  else if(d.addsub!==undefined)openSub();
+  else if(d.editsub)openSub(d.editsub);
+  else if(d.hol){pushUndo();if(d.hol==="add")S.hol[d.date]="Holiday";else delete S.hol[d.date];save();render();toast("Holiday updated",true)}
+  else if(d.quick){if(d.quick==="a")openAtt(d.id,"a");else{addRec(d.id,"p",iso(new Date()),"",null,true);toast("Marked present for today",true)}}
+  else if(d.delsub){
+    const s=S.subjects.find(x=>x.id===d.delsub);if(!s)return;
+    $("c-t").textContent="Delete "+s.name+"?";
+    $("c-s").textContent="This removes the subject and all its attendance entries.";
+    cfn=()=>{pushUndo();S.subjects=S.subjects.filter(x=>x.id!==s.id);S.records=S.records.filter(r=>r.sid!==s.id);Object.keys(S.tt.slots).forEach(k=>{if(S.tt.slots[k]===s.id)delete S.tt.slots[k]});save();render();toast("Subject deleted",true)};
+    open("m-c");
+  }
+  else if(d.editrec){const r=S.records.find(x=>x.id===d.editrec);if(r){editRec=r.id;openAtt(r.sid,r.status,r.date,r.slot);$("a-reason").value=r.reason||""}}
+  else if(d.delrec){pushUndo();S.records=S.records.filter(r=>r.id!==d.delrec);save();render();toast("Entry removed",true)}
+  else if(d.s)setStatus(d.s);
+  else if(d.chip){$("a-reason").value=d.chip}
+  else if(d.color){color=d.color;document.querySelectorAll("#s-colors button").forEach(b=>b.classList.toggle("on",b===t))}
+  else if(d.tq){
+    if(d.tq==="a")openAtt(d.id,"a",iso(new Date()),+d.per);
+    else{addRec(d.id,d.tq,iso(new Date()),"",+d.per,true);toast({p:"Marked present",o:"Marked Duty/OD",c:"Marked cancelled"}[d.tq],true)}
+  }
+  else if(t.id==="mark-all-today"){
+    const now=new Date(),g=now.getDay(),ds=iso(now);
+    pushUndo();
+    let added=0;
+    S.tt.periods.forEach((_,i)=>{
+      const sid=S.tt.slots[(g-1)+"-"+i];
+      if(!sid)return;
+      const ex=S.records.find(r=>r.sid===sid&&r.date===ds&&r.slot===i);
+      if(!ex){S.records.push({id:uid(),sid,status:"p",date:ds,reason:"",slot:i,ts:Date.now()});added++}
+    });
+    save();render();toast(`Marked ${added} class${added>1?"es":""} present`,true);
+  }
+  else if(t.id==="bak"){$("b-data").value=JSON.stringify(S);open("m-bak")}
+  else if(t.id==="b-dl"){downloadFile("attendance-backup-"+iso(new Date())+".json",JSON.stringify(S,null,2),"application/json");toast("JSON backup downloaded")}
+  else if(t.id==="b-csv"){exportCSV()}
+  else if(t.id==="b-up"){$("b-file").click()}
+  else if(t.id==="b-copy"){const b=$("b-data");b.select();try{navigator.clipboard.writeText(b.value).then(()=>toast("Backup copied"),()=>{document.execCommand("copy");toast("Backup copied")})}catch(x){try{document.execCommand("copy");toast("Backup copied")}catch(y){toast("Select and copy the text manually")}}}
+  else if(t.id==="b-imp"){try{const o=JSON.parse($("b-data").value);if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;pushUndo();S=norm(Object.assign({},o));save();close();render();toast("Backup restored",true)}catch(x){toast("That backup text isn’t valid")}}
+  else if(d.qm){
+    const q=qctx;if(!q)return;
+    if(d.qm==="a"){close();openAtt(q.sid,"a",q.date,q.slot)}
+    else if(d.qm==="h"){pushUndo();if(S.hol[q.date])delete S.hol[q.date];else S.hol[q.date]="Holiday";save();close();render();toast("Holiday updated",true)}
+    else if(d.qm==="x"){pushUndo();S.records=S.records.filter(r=>!(r.sid===q.sid&&r.date===q.date&&r.slot===q.slot));save();close();render();toast("Mark cleared",true)}
+    else{addRec(q.sid,d.qm,q.date,"",q.slot,true);close();toast({p:"Marked present",o:"Marked Duty/OD",c:"Marked cancelled"}[d.qm],true)}
+  }
+  else if(t.id==="c-ok"){const f=cfn;cfn=null;close();if(f)f()}
+  else if(t.id==="pt-save"){S.tt.periods[perIdx].t=$("pt-in").value.trim().slice(0,20);save();close();render()}
+  else if(d.wk){wk.setDate(wk.getDate()+7*(+d.wk));render()}
+  else if(d.ttedit!==undefined){ttEdit=!ttEdit;render()}
+  else if(d.togglesat!==undefined){S.tt.sat=!S.tt.sat;save();render();toast(S.tt.sat?"Saturday classes enabled":"Saturday classes hidden")}
+  else if(d.cell!==undefined){
+    const di=+d.day,i=+d.per,key=di+"-"+i;
+    if(ttEdit){slotKey=key;$("sl-sub").innerHTML=`<option value="">Free hour</option>`+S.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");$("sl-sub").value=S.tt.slots[key]||"";open("m-slot")}
+    else{const x=new Date(wk);x.setDate(x.getDate()+di);const s=S.subjects.find(z=>z.id===S.tt.slots[key]);if(!s)return;qctx={sid:s.id,date:iso(x),slot:i};const r=S.records.find(z=>z.sid===s.id&&z.date===qctx.date&&z.slot===i);$("q-t").textContent=s.name;$("q-s").textContent=fmt(qctx.date)+" · "+plab(i)+(r?" · currently "+{p:"present",a:"absent",o:"duty/OD",c:"cancelled"}[r.status]:"");$("q-h").textContent=S.hol[qctx.date]?"Remove holiday":"Mark holiday";open("m-q")}
+  }
+  else if(d.addper!==undefined){S.tt.periods.push({t:""});save();render()}
+  else if(d.delper!==undefined){if(S.tt.periods.length>1){const idx=S.tt.periods.length-1;S.tt.periods.pop();Object.keys(S.tt.slots).forEach(k=>{if(k.endsWith("-"+idx))delete S.tt.slots[k]});save();render()}}
+  else if(d.pertime!==undefined){perIdx=+d.pertime;$("pt-in").value=S.tt.periods[perIdx].t||"";open("m-pt");$("pt-in").focus()}
+  else if(t.id==="sl-save"){const v=$("sl-sub").value;if(v)S.tt.slots[slotKey]=v;else delete S.tt.slots[slotKey];save();close();render()}
+  else if(t.id==="fab")openAtt();
+  else if(t.id==="a-save"){
+    const sid=$("a-sub").value,date=$("a-date").value;if(!date){toast("Pick a date");return}
+    const sl=$("a-slot").value;
+    const rsn=(status==="a")?($("a-reason").value.trim()||"No reason given"):(status==="o"?$("a-reason").value.trim():"");
+    if(editRec){S.records=S.records.filter(x=>x.id!==editRec);editRec=null}
+    addRec(sid,status,date,rsn,sl===""?null:+sl,true);
+    close();toast("Attendance saved",true);
+  }
+  else if(t.id==="s-save"){
+    const n=$("s-name").value.trim();if(!n){toast("Enter a subject name");return}
+    const tg=Math.min(100,Math.max(1,+$("s-target").value||75));
+    const o={name:n,target:tg,color,p0:Math.max(0,+$("s-p").value||0),a0:Math.max(0,+$("s-a").value||0)};
+    if(editId){Object.assign(S.subjects.find(x=>x.id===editId),o);toast("Subject updated")}
+    else{S.subjects.push(Object.assign({id:uid()},o));toast("Subject added")}
+    save();close();render();
+  }
+  else if(t.id==="sem-apply"){
+    S.subjects.forEach(s=>{
+      const rem=calcRemainingFromTimetable(s.id);
+      if(rem!==null){const p=S.plan[s.id]||(S.plan[s.id]={left:rem,skip:0});p.left=rem}
+    });
+    save();render();toast("Updated remaining classes from timetable");
+  }
+  else if(t.id==="sem-clear"){S.semEnd="";save();render()}
+  else if(t.id==="theme"){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"}
+});
+
+/* Unified Change Handler */
+document.addEventListener("change",e=>{
+  const t=e.target,d=t.dataset;
+  if(d.plan){
+    const p=S.plan[d.id]||(S.plan[d.id]={left:20,skip:0});
+    p[d.plan]=Math.max(0,+t.value||0);
+    save();const k=d.plan,id=d.id;render();
+    const n=document.querySelector(`[data-plan="${k}"][data-id="${id}"]`);if(n)n.focus();
+  }else if(t.id==="f-sub"){filter=t.value;render()}
+  else if(t.id==="sem-start"||t.id==="sem-end"){
+    const a=t.id==="sem-start"?t.value:S.semStart,b=t.id==="sem-end"?t.value:S.semEnd;
+    if(a&&b&&b<a){toast("End date is before start date");render();return}
+    S.semStart=a;S.semEnd=b;save();render()}
+  else if(t.id==="b-file"&&t.files&&t.files[0]){
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const o=JSON.parse(ev.target.result);
+        if(!Array.isArray(o.subjects)||!Array.isArray(o.records))throw 0;
+        pushUndo();S=norm(Object.assign({},o));
+        save();close();render();toast("Backup restored from file",true);
+      }catch(err){toast("Invalid JSON backup file")}
+    };
+    reader.readAsText(t.files[0]);t.value="";
+  }
+});
+
+/* Keyboard Shortcuts */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){close();return}
+  if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName))return;
+  if(e.key.toLowerCase()==="n"){e.preventDefault();openAtt()}
+  else if(["1","2","3","4","5"].includes(e.key)){
+    tab=["today","subjects","timetable","planner","history"][+e.key-1];render();
+  }
+});
+
+/* Semesters */
+const sm=document.createElement("div");sm.className="modal";sm.id="m-sem";sm.innerHTML='<div class="sheet"></div>';document.body.appendChild(sm);
+function stash(){const d={};SEMF.forEach(k=>d[k]=S[k]);S.sems.find(x=>x.id===S.cur).data=d}
+function loadSem(id,d){S.cur=id;SEMF.forEach(k=>S[k]=d[k]);S.sems.find(x=>x.id===id).data=null;norm(S)}
+function switchSem(id){if(id===S.cur)return;pushUndo();const m=S.sems.find(x=>x.id===id);stash();loadSem(id,m.data||{});save();render()}
+function semLabel(n,a,b){const f=d=>d?new Date(d+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}):"?";return a||b?f(a)+" – "+f(b):"No dates set"}
+function openSem(){
+  const rows=S.sems.map(m=>{const d=m.id===S.cur?S:(m.data||{});return `<div class="row" style="gap:6px"><button class="semrow ${m.id===S.cur?"on":""}" data-sw="${m.id}"><div class="grow"><div class="name">${esc(d.semName||"Semester")}</div><div class="meta">${semLabel(d.semStart,d.semEnd)}${m.id===S.cur?" · current":""}</div></div></button>${S.sems.length>1?`<button class="x" data-sdel="${m.id}" aria-label="Delete semester">🗑</button>`:""}</div>`}).join("");
+  sm.querySelector(".sheet").innerHTML=`<h2>Semester</h2><div class="sub">Edit the current semester's name and time period.</div>
+  <label>Name</label><input type="text" id="sm-name" maxlength="30" value="${esc(S.semName)}">
+  <div class="two"><div><label>Start date</label><input type="date" id="sm-start" value="${S.semStart}"></div><div><label>End date</label><input type="date" id="sm-end" value="${S.semEnd}"></div></div>
+  <div class="pre"><button data-pre="today">Start today</button><button data-pre="4">+4 months</button><button data-pre="5">+5 months</button><button data-pre="6">+6 months</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn" id="sm-save">Save period</button></div>
+  <label style="margin-top:18px">Your semesters (tap to switch)</label>${rows}
+  <label style="margin-top:18px">Add new semester</label>
+  <input type="text" id="nw-name" maxlength="30" placeholder="e.g. Semester ${S.sems.length+1}">
+  <div class="two"><div><label>Start date</label><input type="date" id="nw-start"></div><div><label>End date</label><input type="date" id="nw-end"></div></div>
+  <div class="acts" style="margin-top:14px"><button class="btn ghost" data-close>Close</button><button class="btn" id="nw-add">+ Add semester</button></div>`;
+  open("m-sem");
+}
+$("sem-btn").addEventListener("click",openSem);
+document.addEventListener("click",e=>{if(e.target.closest("[data-opensem]"))openSem()});
+sm.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  const v=id=>sm.querySelector("#"+id).value;
+  const bad=(a,b)=>a&&b&&b<a;
+  if(t.id==="sm-save"){
+    if(bad(v("sm-start"),v("sm-end"))){toast("End date is before start date");return}
+    pushUndo();S.semName=v("sm-name").trim()||"Semester";S.semStart=v("sm-start");S.semEnd=v("sm-end");save();render();openSem();toast("Semester updated",true);
+  }else if(t.id==="nw-add"){
+    if(bad(v("nw-start"),v("nw-end"))){toast("End date is before start date");return}
+    pushUndo();stash();const id=uid();S.sems.push({id,data:null});
+    loadSem(id,{subjects:[],records:[],plan:{},tt:defTT(),hol:{},semName:v("nw-name").trim()||"Semester "+S.sems.length,semStart:v("nw-start"),semEnd:v("nw-end")});
+    save();render();openSem();toast("Semester added. It starts empty",true);
+  }else if(t.dataset.pre){
+    const k=t.dataset.pre,st=sm.querySelector("#sm-start"),en=sm.querySelector("#sm-end");
+    if(k==="today")st.value=iso(new Date());
+    else{if(!st.value)st.value=iso(new Date());const d=new Date(st.value+"T00:00");d.setMonth(d.getMonth()+ +k);d.setDate(d.getDate()-1);en.value=iso(d)}
+  }else if(t.dataset.sw){switchSem(t.dataset.sw);openSem()}
+  else if(t.dataset.sdel){
+    if(S.sems.length<2)return;
+    const id=t.dataset.sdel;
+    if(!confirm("Delete this semester and all its attendance data?"))return;
+    if(id===S.cur){switchSem(S.sems.find(x=>x.id!==id).id)}else pushUndo();
+    S.sems=S.sems.filter(x=>x.id!==id);save();render();openSem();toast("Semester deleted",true);
+  }
+});
+
+/* Embedded PWA Manifest & Install Prompt */
+try{
+  const iconSvg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#5b5bd6"/><path d="M56 100l26 26 56-56" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const manifest={
+    name:"Attendance Planner",short_name:"Attendance",start_url:".",display:"standalone",
+    background_color:"#0a0e1a",theme_color:"#5b5bd6",
+    icons:[{src:"data:image/svg+xml;utf8,"+encodeURIComponent(iconSvg),sizes:"192x192",type:"image/svg+xml"}]
+  };
+  $("pwa-manifest").href="data:application/manifest+json;charset=utf-8,"+encodeURIComponent(JSON.stringify(manifest));
+}catch(e){}
+
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredPrompt=e;
+  $("install-btn").style.display="grid";
+});
+$("install-btn").addEventListener("click",async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;$("install-btn").style.display="none";
+});
+
+$("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+render();
 </script>
 </body>
 </html>
